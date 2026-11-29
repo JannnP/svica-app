@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>SVICA</h1>
+<p class="lead">Pick an area to start.</p>
+<div class="tiles">
+  {% for m in menu_modules %}
+    {% if m.soon %}
+      <div class="tile soon" style="--c: {{ m.colour }}">
+        <h2>{{ m.name }}</h2><p>{{ m.description }}</p><small>Coming soon</small>
+      </div>
+    {% elif m.enabled %}
+      <a class="tile" style="--c: {{ m.colour }}" href="{{ m.url }}">
+        <h2>{{ m.name }}</h2><p>{{ m.description }}</p>
+      </a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

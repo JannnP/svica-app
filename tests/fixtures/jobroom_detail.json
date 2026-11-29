@@ -1,0 +1,64 @@
+{
+ "id": "23b204f0-2f27-4941-b08c-d9e270c4ca6e",
+ "status": "PUBLISHED_PUBLIC",
+ "sourceSystem": "API",
+ "jobContent": {
+  "externalUrl": "https://www.jobup.ch/fr/emplois/detail/6b592509-9082-4a96-a537-b69a76aa9270/?utm_source=job-room.ch&utm_medium=affiliate&utm_campaign=wb:jobup|tg:b2c|cn:ch|lg:fr|ct:targeting,nonbrand,job|cd:feedonomics-jobroom|mg:job-application|pd:n|tt:organic",
+  "numberOfJobs": null,
+  "jobDescriptions": [
+   {
+    "languageIsoCode": "fr",
+    "title": "Femme de chambre pour hôtels 4 et 5*",
+    "description": "Ref 2593128 \\| Date: 26 Nov 2026\n\n![One Placement Carouge Secteur Hôtellerie/Restauration]( )\n\n* Depuis 2002, **One Placement SA** est une agence de travail temporaire et fixe à Genève, Vaud et Bâle, spécialisée dans les secteurs suivants : Hôtellerie, tertiaire, médical, industrie, technique, et bâtiment. Notre équipe dynamique met tout en œuvre pour vous proposer des missions en lien avec votre projet professionnel.\n\n\n**Rejoignez un lieu d'exception ou le raffinement, la discrétion et le sens du détail font la différence, vous êtes passionnée par le service haut de gamme et le travail bien fait, nous recherchons pour le canton de Genève une :**\n\n\n\n\n\n **Femme** **de chambre pour hôtels 4 et 5\\* (H/F)**\n\n**Votre mission :**\n\n\n\n**Au cœur de l'expérience client vous contribuez chaque jour à offrir un séjour irréprochable en assurant :**\n\n\n\n* L'entretien et la mise en beauté des chambres et suites selon les standards 4 et 5 étoiles\n* L'entretien des parties communes\n* Honorer les standards et la charte qualité de l’entreprise\n* Honorer les normes d’hygiène et de sécurité\n* Assurer la disponibilité et la conformité des documents à la disposition des clients\n* Collaborer au sein d'une équipe soudée portée par l'exigence et la qualité\n\n\n**Votre profil :**\n\n\n\n* Efficace, rapide dans l’exécution, flexible et disponible\n* Bonne condition physique, excellente organisation, méthodologie, capacité d’adaptation aux flux d’activité d'hôtel aéroportuaire\n* Esprit d’équipe, tenue vestimentaire et corporelle irréprochable\n* Discrétion, honnêteté, sens du détail et de la qualité\n* Connaissances des produits d’entretien\n* Connaissances approfondies des techniques de remise en état des chambres à blanc et en recouche\n* Être prévenant(e) envers le client tout en en respectant son intimité\n* Langue française obligatoire\n* EXPERIENCES EXIGEES en hôtellerie 4 étoiles, Genève un plus / 16 à 18 chambres jour.\n\n\n\n\n\n\n**Pourquoi nous rejoindre ?**\n\n\n\n* Vous intégrez un établissement reconnu pour son excellence\n* Vous bénéficiez d'un accompagnement et de formation aux standards de luxe\n* Vous évoluez dans un environnement élégant respectueux et stimulant\n\n\n\n\n\n\n**Si vous êtes prêt(e) à relever ce défi passionnant offrant de belles perspectives, adressez\\-nous au plus vite votre dossier complet (CV, certificats de travail, diplôme, pièce d'identité, extrait de casier judiciaire)**\n\n\n\n*NB : Sans réponse de notre part sous 15 jours, veuillez considérer que nous n'avons pas retenu votre dossier.*\n\n\n\n*Le traitement de chaque dossier sera effectué de manière confidentielle.*\n\n\n\n\n\njpid6aa9270jm jpit1148jm jpiy26jm"
+   }
+  ],
+  "company": {
+   "name": "One Placement Carouge Secteur Hôtellerie/Restauration",
+   "postalCode": "1227",
+   "city": "Carouge GE",
+   "countryIsoCode": "CH"
+  },
+  "employment": {
+   "startDate": null,
+   "endDate": null,
+   "shortEmployment": false,
+   "immediately": false,
+   "permanent": false,
+   "workloadPercentageMin": "60",
+   "workloadPercentageMax": "100",
+   "workForms": []
+  },
+  "location": {
+   "id": null,
+   "remarks": null,
+   "city": "Carouge GE",
+   "postalCode": "1227",
+   "communalCode": "6608",
+   "regionCode": "GE01",
+   "cantonCode": "GE",
+   "countryIsoCode": "CH",
+   "coordinates": {
+    "lon": "6.14",
+    "lat": "46.185"
+   }
+  },
+  "occupations": [
+   {
+    "avamOccupationCode": "101881",
+    "workExperience": null,
+    "educationCode": null,
+    "qualificationCode": null
+   }
+  ],
+  "languageSkills": []
+ },
+ "publication": {
+  "startDate": "2026-11-26",
+  "endDate": "2026-12-26",
+  "euresDisplay": true,
+  "euresAnonymous": false,
+  "publicDisplay": true,
+  "restrictedDisplay": true,
+  "companyAnonymous": false
+ }
+}

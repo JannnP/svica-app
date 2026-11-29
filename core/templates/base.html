@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SVICA{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body style="--accent: {{ accent|default('#334155') }}">
+  <nav class="menu">
+    <a class="brand" href="/">SVICA</a>
+    {% for m in menu_modules %}
+      {% if m.soon %}
+        <span class="menu-item soon" style="--c: {{ m.colour }}" title="Coming soon">
+          <span class="dot"></span>{{ m.name }} <small>soon</small>
+        </span>
+      {% elif m.enabled %}
+        <a class="menu-item {% if active == m.id %}active{% endif %}" style="--c: {{ m.colour }}" href="{{ m.url }}">
+          <span class="dot"></span>{{ m.name }}
+        </a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

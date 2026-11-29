@@ -1,0 +1,127 @@
+{
+  "_help": "Agency sites read automatically. list_urls = pages that list jobs; link_pattern = regex a job ad link must match; id_pattern = regex whose first group is the ad's id. Set enabled to false to switch a site off.",
+  "sites": [
+    {
+      "id": "proman",
+      "name": "PROMAN",
+      "company": "PROMAN (staffing agency)",
+      "homepage": "https://www.proman-group.ch/",
+      "note": "Staffing agency, French-speaking and Jura regions. Temp and permanent jobs. All current ads (~130) are on one list page; robots.txt allows it.",
+      "list_urls": [
+        "https://www.proman-group.ch/trouver-un-emploi"
+      ],
+      "link_pattern": "proman-group\\.ch/job/\\d+/",
+      "id_pattern": "/job/(\\d+)/",
+      "title_selector": "main h1",
+      "enabled": true,
+      "location_selector": "ul.u-job-infos li:nth-of-type(1)"
+    },
+    {
+      "id": "valjob",
+      "name": "ValJob",
+      "company": "ValJob (staffing agency)",
+      "homepage": "https://www.valjob.ch/liste-des-annonces/",
+      "note": "Staffing agency with 11 branches (Biel, Fribourg, Geneva, Lausanne, Neuchâtel, Sion...). Switched off: ValJob's terms (CGU art. 8) forbid robots and retrieval tools without ValJob's prior permission, and robots.txt asks for 10 s between requests. Browse the list page yourself and use the Send to SVICA bookmark.",
+      "list_urls": [
+        "https://www.valjob.ch/liste-des-annonces/"
+      ],
+      "link_pattern": "valjob\\.digital/job/[^/]+-\\d+/",
+      "id_pattern": "-(\\d+)/S\\d+",
+      "title_selector": "h1",
+      "enabled": false,
+      "min_interval": 10
+    }
+  ],
+  "_help_sitemap_sites": "Employer and agency sites read from their job sitemap (the ad list they publish for Google). sitemaps = sitemap or sitemap-index addresses; sitemap_filter = regex a sub-sitemap of an index must match; link_pattern = regex an ad address must match; id_pattern = regex whose first group is the ad's id; max_new_per_scan = ad pages read per scan (skilled titles are skipped before reading). robots.txt is always followed. Set enabled to false to switch a site off. text_selector = CSS selector of the ad text when the page has no full JobPosting text; only_entry_titles = read only ads whose title looks entry-level (entry_words = extra such words for this site).",
+  "sitemap_sites": [
+    {
+      "id": "mcdonalds",
+      "name": "McDonald's Switzerland",
+      "company": "McDonald's Switzerland",
+      "homepage": "https://jobs.mcdonalds.ch/",
+      "note": "Crew and shift jobs in Swiss McDonald's restaurants, read in English. robots.txt allows everything; no terms against reading.",
+      "sitemaps": [
+        "https://jobs.mcdonalds.ch/sitemap.xml"
+      ],
+      "sitemap_filter": "-en\\.xml$",
+      "link_pattern": "jobs\\.mcdonalds\\.ch/[^/]+/job/",
+      "id_pattern": "/job/([A-Za-z0-9-]+)",
+      "enabled": true
+    },
+    {
+      "id": "lidl",
+      "name": "Lidl Switzerland",
+      "company": "Lidl Schweiz",
+      "homepage": "https://team.lidl.ch/de",
+      "note": "Shop and warehouse jobs (Verkäufer/in, Logistik). robots.txt allows the ad pages; the terms have no rule against reading.",
+      "sitemaps": [
+        "https://team.lidl.ch/sitemap-jobs.xml"
+      ],
+      "link_pattern": "team\\.lidl\\.ch/[a-z]{2}/jobs/",
+      "id_pattern": "-(\\d+)/?$",
+      "enabled": true
+    },
+    {
+      "id": "coop",
+      "name": "Coop",
+      "company": "Coop",
+      "homepage": "https://jobs.coop.ch/",
+      "note": "Coop group (shops, restaurants, distribution centres; about 3000 ads). Its ad pages show only the title, place, workload and 'Position' (e.g. Quereinstieg), so only entry-level titles are read and they stay Possible until you check the ad. robots.txt allows the ad pages.",
+      "sitemaps": [
+        "https://jobs.coop.ch/sitemap.xml"
+      ],
+      "link_pattern": "jobs\\.coop\\.ch/[^/]+/job/",
+      "id_pattern": "/job/[^/]+/(\\d+)/?",
+      "enabled": true,
+      "text_selector": ".jobDisplay",
+      "only_entry_titles": true,
+      "entry_words": [
+        "Quereinstieg",
+        "Quereinsteiger",
+        "Aushilfe",
+        "Auxiliaire",
+        "Ausiliari"
+      ]
+    },
+    {
+      "id": "migros",
+      "name": "Migros group (incl. Denner)",
+      "company": "Migros",
+      "homepage": "https://jobs.migros.ch/",
+      "note": "Migros cooperatives, Denner, Migros restaurants and factories. Migros' legal notice forbids robots only for public or commercial use; this app is private.",
+      "sitemaps": [
+        "https://jobs.migros.ch/de/sitemap.xml"
+      ],
+      "link_pattern": "jobs\\.migros\\.ch/[a-z]{2}/[^/]+/job/",
+      "id_pattern": "/job/[^/]+/[^/]+/([0-9a-f-]{36})",
+      "enabled": true
+    },
+    {
+      "id": "randstad",
+      "name": "Randstad",
+      "company": "Randstad (staffing agency)",
+      "homepage": "https://www.randstad.ch/jobs/",
+      "note": "Staffing agency, many temporary factory and logistics jobs. robots.txt allows the ad pages; its terms only forbid republishing.",
+      "sitemaps": [
+        "https://www.randstad.ch/sitemaps/jobs/de/sitemap-jobdetails.xml"
+      ],
+      "link_pattern": "randstad\\.ch/jobs/[^/]+_[0-9a-f-]{36}/?$",
+      "id_pattern": "_([0-9a-f-]{36})/?$",
+      "enabled": true
+    },
+    {
+      "id": "manpower",
+      "name": "Manpower",
+      "company": "Manpower (staffing agency)",
+      "homepage": "https://www.manpower.ch/de/jobsuche",
+      "note": "Staffing agency, about 4000 ads all over Switzerland (industry, logistics, watches). robots.txt allows the ad pages (a few are excluded and skipped); its terms allow personal viewing.",
+      "sitemaps": [
+        "https://www.manpower.ch/sitemap.xml"
+      ],
+      "link_pattern": "manpower\\.ch/de/job/",
+      "id_pattern": "/de/job/[^/]+/[^/]+/(\\d+)",
+      "enabled": true,
+      "text_selector": "section.details-block"
+    }
+  ]
+}

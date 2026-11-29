@@ -1,0 +1,198 @@
+"""Job listings: the common format every source returns, and the database store."""
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from typing import Optional
+
+
+@dataclass
+class Listing:
+    source: str
+    source_id: str
+    title: str
+    company: str
+    location: str
+    canton: Optional[str]
+    text: str
+    url: str
+    posted: Optional[str] = None
+    language: Optional[str] = None
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+
+
+@dataclass
+class Reason:
+    group: str      # "language" | "experience" | "skill" | "ad_language"
+    phrase: str     # the words found in the ad (or a short explanation)
+    effect: str     # "ok" | "problem" | "cap"
+
+
+@dataclass
+class MatchResult:
+    bucket: str                 # "good" | "possible" | "hidden"
+    confidence: str             # "high" | "medium" | "low"
+    reasons: list[Reason] = field(default_factory=list)
+    ad_language: str = "en"
+    scam_flags: list[str] = field(default_factory=list)
+    likelihood: int = 0         # 0-100 for Good and Possible ads (modules/jobs/likelihood.py), 0 for Hidden
+    tier: str = ""              # "good" | "likely" | "maybe" | "long_shot" ("" for Hidden)
+    notes: list[str] = field(default_factory=list)  # why the likelihood is what it is, in English
+
+
+STATUSES = ("saved", "applied", "not_for_me")
+
+
+def init_db(conn: sqlite3.Connection) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS listings (
+            id INTEGER PRIMARY KEY,
+            source TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            company TEXT,
+            location TEXT,
+            canton TEXT,
+            lat REAL, lon REAL,
+            text TEXT,
+            url TEXT,
+            posted TEXT,
+            bucket TEXT NOT NULL,
+            confidence TEXT NOT NULL,
+            ad_language TEXT,
+            reasons TEXT NOT NULL,
+            scam_flags TEXT NOT NULL,
+            status TEXT,
+            is_new INTEGER NOT NULL DEFAULT 1,
+            first_seen TEXT NOT NULL,
+            last_seen TEXT NOT NULL,
+            UNIQUE (source, source_id)
+        );
+        CREATE TABLE IF NOT EXISTS source_runs (
+            source TEXT PRIMARY KEY,
+            ran_at TEXT NOT NULL,
+            count INTEGER NOT NULL,
+            error TEXT
+        );
+        """
+    )
+    # columns added after the first version: old databases get them here
+    have = {r[1] for r in conn.execute("PRAGMA table_info(listings)")}
+    for col, decl in (("likelihood", "INTEGER NOT NULL DEFAULT 0"), ("tier", "TEXT NOT NULL DEFAULT ''"),
+                      ("notes", "TEXT NOT NULL DEFAULT '[]'")):
+        if col not in have:
+            conn.execute(f"ALTER TABLE listings ADD COLUMN {col} {decl}")
+    conn.commit()
+    from modules.jobs.translate import init_db as init_translations
+
+    init_translations(conn)
+
+
+def clear_results(conn: sqlite3.Connection) -> int:
+    """Delete every stored ad except the ones marked Saved or Applied. Returns how many were deleted."""
+    n = conn.execute("DELETE FROM listings WHERE status IS NULL OR status NOT IN ('saved', 'applied')").rowcount
+    conn.commit()
+    return n
+
+
+def _now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResult) -> int:
+    """Insert or refresh a listing. Keeps the user's status; 'new' only on first sight."""
+    reasons = json.dumps([asdict(r) for r in result.reasons], ensure_ascii=False)
+    notes = json.dumps(result.notes, ensure_ascii=False)
+    flags = json.dumps(result.scam_flags, ensure_ascii=False)
+    now = _now()
+    conn.execute(
+        """
+        INSERT INTO listings (source, source_id, title, company, location, canton, lat, lon, text, url,
+                              posted, bucket, confidence, ad_language, reasons, scam_flags,
+                              likelihood, tier, notes, is_new, first_seen, last_seen)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)
+        ON CONFLICT (source, source_id) DO UPDATE SET
+            title=excluded.title, company=excluded.company, location=excluded.location,
+            canton=excluded.canton, lat=excluded.lat, lon=excluded.lon, text=excluded.text,
+            url=excluded.url, posted=excluded.posted, bucket=excluded.bucket,
+            confidence=excluded.confidence, ad_language=excluded.ad_language,
+            reasons=excluded.reasons, scam_flags=excluded.scam_flags, likelihood=excluded.likelihood,
+            tier=excluded.tier, notes=excluded.notes, last_seen=excluded.last_seen
+        """,
+        (listing.source, listing.source_id, listing.title, listing.company, listing.location,
+         listing.canton, listing.lat, listing.lon, listing.text, listing.url, listing.posted,
+         result.bucket, result.confidence, result.ad_language, reasons, flags,
+         result.likelihood, result.tier, notes, now, now),
+    )
+    conn.commit()
+    row = conn.execute(
+        "SELECT id FROM listings WHERE source = ? AND source_id = ?", (listing.source, listing.source_id)
+    ).fetchone()
+    return row["id"]
+
+
+def list_listings(conn: sqlite3.Connection, buckets: set[str] | None = None,
+                  cantons: set[str] | None = None, status: str | None = None,
+                  include_not_for_me: bool = False) -> list[dict]:
+    """Return listings as dicts. cantons=None means all of Switzerland.
+    Listings with an unknown canton are always kept, so nothing silently disappears."""
+    sql = "SELECT * FROM listings WHERE 1=1"
+    args: list = []
+    if buckets:
+        sql += f" AND bucket IN ({','.join('?' * len(buckets))})"
+        args += sorted(buckets)
+    if cantons is not None:
+        sql += f" AND (canton IS NULL OR canton IN ({','.join('?' * len(cantons)) or 'NULL'}))"
+        args += sorted(cantons)
+    if status:
+        sql += " AND status = ?"
+        args.append(status)
+    elif not include_not_for_me:
+        sql += " AND (status IS NULL OR status != 'not_for_me')"
+    # most likely first (the colour tiers follow from it), then new ones, then the most recently seen
+    sql += (" ORDER BY likelihood DESC, is_new DESC, CASE confidence WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,"
+            " last_seen DESC")
+    rows = []
+    for r in conn.execute(sql, args).fetchall():
+        d = dict(r)
+        d["reasons"] = json.loads(d["reasons"])
+        d["scam_flags"] = json.loads(d["scam_flags"])
+        d["notes"] = json.loads(d.get("notes") or "[]")
+        rows.append(d)
+    return rows
+
+
+def count_by_bucket(conn: sqlite3.Connection, cantons: set[str] | None = None) -> dict[str, int]:
+    counts = {"good": 0, "possible": 0, "hidden": 0}
+    for row in list_listings(conn, None, cantons):
+        counts[row["bucket"]] = counts.get(row["bucket"], 0) + 1
+    return counts
+
+
+def set_status(conn: sqlite3.Connection, listing_id: int, status: str | None) -> None:
+    if status is not None and status not in STATUSES:
+        raise ValueError(f"unknown status {status!r}")
+    conn.execute("UPDATE listings SET status = ? WHERE id = ?", (status, listing_id))
+    conn.commit()
+
+
+def mark_all_seen(conn: sqlite3.Connection) -> None:
+    conn.execute("UPDATE listings SET is_new = 0")
+    conn.commit()
+
+
+def record_source_run(conn: sqlite3.Connection, source: str, count: int, error: str | None) -> None:
+    conn.execute(
+        "INSERT INTO source_runs (source, ran_at, count, error) VALUES (?,?,?,?)"
+        " ON CONFLICT(source) DO UPDATE SET ran_at=excluded.ran_at, count=excluded.count, error=excluded.error",
+        (source, _now(), count, error),
+    )
+    conn.commit()
+
+
+def source_runs(conn: sqlite3.Connection) -> dict[str, dict]:
+    return {r["source"]: dict(r) for r in conn.execute("SELECT * FROM source_runs").fetchall()}

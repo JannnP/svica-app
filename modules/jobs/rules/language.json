@@ -1,0 +1,42 @@
+{
+  "_help": "Regular expressions, matched case-insensitively, one clause at a time (a clause ends at a comma, semicolon, 'but' or the end of a line). A CEFR level (A1..C2) in a clause applies to every language named in it. German above A2 or any strength word next to German = Hidden; French above A1, any strength word or 'required' next to French = Hidden. A clause with an advantage word ('is a plus', 'von Vorteil') is never a requirement. 'ideal_words' ('ideally', 'si possible', 'wenn möglich') only soften what comes after them, up to the next 'or/ou/oder'. Press 'Re-check all ads' after editing.",
+  "advantage_words": "von vorteil|vorteilhaft|(ein|dein|ihr) (grosser |großer )?vorteil|ein plus|is a plus|are a plus|a plus|an advantage|are an advantage|is an advantage|would be an advantage|advantageous|un atout|un plus|un avantage|wünschenswert|erwünscht|nice to have|desirable|preferred|bevorzugt|souhaité|souhaitée|souhaitable|serait un|bonus|gerne gesehen|willkommen|apprécié\\w*|appréciable|wäre schön|would be nice|kommt (bei uns )?(sehr )?gut an|kein muss|keine pflicht|pas obligatoire|pas indispensable|not a must|not essential|von (grossem|großem|grosser|großer|klarem) vorteil|(un|une|a|ein) (vrai|réel|grand|gros|real|big|huge|grosses|großes) (plus|atout|avantage)|\\batout\\b|ist schön|sind schön|wäre toll|est un plus|c'est un plus|nicht zwingend|pas obligatoire|a bonus|an asset|ein bonus",
+  "ideal_words": "ideally|idealerweise|idéalement|vorzugsweise|preferably|de préférence|optimalerweise|\\bev\\.|\\bevtl\\.|eventuell|allenfalls|si possible|if possible|wenn möglich|falls möglich|möglichst|where possible|dans l'idéal|au mieux",
+  "german_words": "deutsch\\w*|german|allemand|tedesco|schweizerdeutsch|mundart|dialekt",
+  "french_words": "französisch\\w*|franzoesisch\\w*|french|français|francais|francese",
+  "english_words": "englisch\\w*|english|anglais|inglese",
+  "french_problem_words": "francophone|bilingue|zweisprachig|langue maternelle française|de langue maternelle",
+  "swiss_german_words": "schweizerdeutsch|mundart|dialekt",
+  "strength_words": "excellent\\w*|very good|good|fluent\\w*|strong|native|business|proficient|advanced|perfect\\w*|sehr gute?\\w*|gute?\\w*|flie(ss|ß)end\\w*|verhandlungssicher\\w*|stilsicher\\w*|einwandfrei\\w*|perfekt\\w*|ausgezeichnet\\w*|hervorragend\\w*|muttersprach\\w*|mother tongue|in wort und schrift|wort und schrift|courant|couramment|maîtrise|maitrise|parfait\\w*|très bon\\w*|bonnes?|parlé et écrit|langue maternelle|written and spoken|spoken and written|verbal and written|solid\\w*|solide\\w*|fluency|sicher\\w*|beherrsch\\w*|im griff|souverän\\w*|confident|kein problem|no problem|pas de problème|sprichst und schreibst|parles et écris|speak and write",
+  "required_words": "required|mandatory|a must|essential|necessary|needed|erforderlich|zwingend|vorausgesetzt|voraussetzung|unerlässlich|ein muss|notwendig|nötig|exigé\\w*|requis\\w*|indispensable|obligatoire|nécessaire",
+  "basic_words": "basic|grundkenntnisse|grundlegende|basis\\w*|notions|de base|elementary|beginner|anfänger\\w*|verständigen|verständigung|se faire comprendre|make yourself understood",
+  "negation_words": "\\b(no|not|keine?|nicht|pas|sans|ohne|aucune?)\\b",
+  "english_ok": [
+    "english[- ]speaking",
+    "english is (enough|sufficient|fine|ok)",
+    "english only",
+    "only english",
+    "(working|company|team|office) language (is )?english",
+    "english (as )?(the )?working language",
+    "no german (is )?(required|needed|necessary)",
+    "german (is )?not (required|necessary|needed|a must)",
+    "no french (is )?(required|needed|necessary)",
+    "french (is )?not (required|necessary|needed|a must)",
+    "(fluent|good|basic) english (is )?(required|needed|enough)",
+    "english (is )?(required|needed|mandatory)",
+    "englisch (genügt|reicht|ist ausreichend)",
+    "keine deutschkenntnisse (nötig|notwendig|erforderlich)",
+    "deutschkenntnisse (sind )?nicht (nötig|notwendig|erforderlich)",
+    "anglais (suffit|uniquement)"
+  ],
+  "english_mention": [
+    "englischkenntnisse",
+    "english skills",
+    "speaks? english",
+    "connaissances? (de l'|en )anglais",
+    "anglais"
+  ],
+  "english_alternative": "(deutsch\\w*|german|allemand)[\\w\\s/-]{0,25}?\\b(or|oder|ou|und/oder|and/or|bzw\\.?)\\s+(englisch\\w*|english|anglais)|(englisch\\w*|english|anglais)[\\w\\s/-]{0,25}?\\b(or|oder|ou|und/oder|and/or|bzw\\.?)\\s+(deutsch\\w*|german|allemand)",
+  "negation_exceptions": "kein problem|no problem|pas de problème|pas un problème|kein hindernis",
+  "_help_negation_exceptions": "Wording with 'no/kein/pas' that is NOT a negation of the language requirement."
+}

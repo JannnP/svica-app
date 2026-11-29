@@ -1,0 +1,32 @@
+{
+  "_help": "How Good match and Possible ads are ranked (modules/jobs/likelihood.py). Every ad starts at 'base' points; each sign found adds or removes the points below. The total (0-100) picks the colour: at least tiers.likely = green 'Likely', at least tiers.maybe = amber 'Maybe', at least tiers.long_shot = grey 'Long shot'; below that the ad moves to Hidden as 'Very unlikely'. Title patterns are regular expressions, matched case-insensitively against the ad title. Press 'Re-check all ads' after editing.",
+  "base": 50,
+  "english_ok": 20,
+  "german_low": 15,
+  "german_soft": 5,
+  "german_unknown": -15,
+  "german_unknown_back": -8,
+  "german_unknown_customer": -25,
+  "german_named_no_level": -10,
+  "french_region": -15,
+  "bilingual_region": -5,
+  "beginner": 20,
+  "entry_title": 10,
+  "not_entry": -15,
+  "soft_experience": -3,
+  "soft_experience_cap": -6,
+  "missing_skill": -10,
+  "easy_hire_points": 5,
+  "preview": -10,
+  "thin": -10,
+  "scam": -40,
+  "tiers": {
+    "likely": 65,
+    "maybe": 45,
+    "long_shot": 30,
+    "back_of_house_families": ["cleaning", "warehouse", "factory", "agriculture", "construction", "gardening", "carwash"]
+  },
+  "customer_facing_titles": "verkauf\\w*|verkäufer\\w*|\\bsales\\b|vendeu(r|se)|kasse|kassier\\w*|caissi(er|ère)|cashier|service(?!-?techn)|kellner\\w*|serveu(r|se)|waiter|waitress|barista|\\bbar\\b|barkeeper|bartender|rezeption|reception|empfang|accueil|call ?center|kundendienst|customer|telefon|host(ess)?\\b|hôtesse|betreu\\w*|pflege\\w*|care\\b|nanny|au[- ]pair|chauffeur|fahrer\\w*|driver|kurier|livreur",
+  "back_of_house_titles": "reinigung\\w*|cleaner|cleaning|nettoy\\w*|entretien|housekeeping|zimmer(mädchen|frau)|room attendant|femme de chambre|abwasch|plonge\\w*|dishwasher|spül\\w*|küchenhilfe|kitchen (porter|helper|assistant)|aide de cuisine|lager\\w*|warehouse|magasin\\w*|kommission\\w*|picker|packer|verpack\\w*|emball\\w*|produktion\\w*|production|montage|assembl\\w*|ouvri(er|ère)|hilfsarbeiter\\w*|ernte\\w*|harvest|vendang\\w*|landwirtschaft\\w*|agricole|bauhelfer|handlanger|manœuvre|wäscherei|laundry|lingerie|umzug|déménag\\w*|mover|gärtner\\w*|jardin\\w*",
+  "easy_hire_words": "\\bsaison\\w*|seasonal|temporär\\w*|\\btemporary\\b|\\btemporaire\\b|\\bintérim\\w*|\\baushilfe\\w*|auf abruf|sur appel|on call|stundenlohn|\\bper hour\\b|par heure|sofort|ab sofort|de suite|immediate start|\\bmission\\b"
+}

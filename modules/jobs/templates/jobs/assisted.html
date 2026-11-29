@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Other sites · Jobs · SVICA{% endblock %}
+{% block content %}
+<h1>jobs.ch, jobup.ch and more</h1>
+<p class="lead">These sites do not allow bots, so you browse them and the app does the reading.</p>
+<div class="panel">
+  <h3 style="margin-top:0">One-time setup: the "Send to SVICA" button</h3>
+  <ol>
+    <li>Show your browser's bookmarks bar (Ctrl+Shift+B in Chrome and Edge).</li>
+    <li>Drag this button onto the bar: <a class="btn" href="{{ bookmarklet }}" onclick="alert('Drag me to your bookmarks bar instead of clicking.');return false;">Send to SVICA</a></li>
+    <li>On a results page or a single ad on any site below, click it. A new tab shows how each ad scored. On a results page it scores the short previews; open an ad and click again for the full check.</li>
+  </ol>
+  <p class="muted">The app must be running (start.bat) when you click it.</p>
+</div>
+{% for s, urls in sites %}
+  <div class="panel">
+    <h3 style="margin:0">{{ s.name }}</h3>
+    <p class="muted" style="margin:4px 0 8px">{{ s.note }}</p>
+    <div class="bar" style="margin:0">
+      {% for label, url in urls %}<a class="btn small light" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}
+    </div>
+  </div>
+{% endfor %}
+{% endblock %}

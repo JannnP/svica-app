@@ -1,0 +1,29 @@
+# Python environment and caches (start.bat recreates the venv)
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Personal data: the app's database (saved/applied jobs, settings) and downloaded translation models.
+# The app creates this folder on first start.
+/data/
+
+# Real job ads used as a private test set: they hold recruiters' names, emails and phone numbers.
+# Rebuild with: .venv\Scripts\python -m tests.realset.fetch_realset
+tests/realset/raw/
+tests/realset/agency_ads.jsonl
+
+# Secrets and local files that never belong in the repo
+.env
+.env.*
+*.log
+*.db
+*.sqlite
+*.sqlite3
+cookies*.txt
+.claude/settings.local.json
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

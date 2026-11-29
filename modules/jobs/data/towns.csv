@@ -1,0 +1,121 @@
+name,canton,lat,lon,lang,aliases
+Zürich,ZH,47.37,8.54,,Zurich|Zuerich
+Winterthur,ZH,47.50,8.72,,
+Uster,ZH,47.35,8.72,,
+Dübendorf,ZH,47.40,8.62,,Dubendorf
+Kloten,ZH,47.45,8.58,,Zurich Airport|Flughafen Zürich
+Dietikon,ZH,47.40,8.40,,
+Wädenswil,ZH,47.23,8.67,,Wadenswil
+Bülach,ZH,47.52,8.54,,Bulach
+Bern,BE,46.95,7.45,de,Berne
+Biel/Bienne,BE,47.14,7.25,bi,Biel|Bienne
+Thun,BE,46.76,7.63,de,
+Interlaken,BE,46.69,7.86,de,
+Grindelwald,BE,46.62,8.04,de,
+Wengen,BE,46.61,7.92,de,
+Lauterbrunnen,BE,46.59,7.91,de,
+Mürren,BE,46.56,7.89,de,Murren
+Gstaad,BE,46.47,7.29,de,Saanen
+Adelboden,BE,46.49,7.56,de,
+Burgdorf,BE,47.06,7.63,de,
+Langenthal,BE,47.21,7.79,de,
+Spiez,BE,46.69,7.68,de,
+Meiringen,BE,46.73,8.19,de,
+Saint-Imier,BE,47.15,6.99,fr,St-Imier|St. Imier
+Tramelan,BE,47.22,7.10,fr,
+Moutier,JU,47.28,7.37,fr,
+Luzern,LU,47.05,8.31,,Lucerne
+Emmen,LU,47.08,8.30,,
+Kriens,LU,47.03,8.28,,
+Altdorf,UR,46.88,8.64,,
+Andermatt,UR,46.64,8.59,,
+Schwyz,SZ,47.02,8.65,,
+Einsiedeln,SZ,47.13,8.75,,
+Pfäffikon,SZ,47.20,8.78,,Pfaffikon
+Sarnen,OW,46.90,8.25,,
+Engelberg,OW,46.82,8.41,,
+Stans,NW,46.96,8.37,,
+Glarus,GL,47.04,9.07,,
+Zug,ZG,47.17,8.52,,Zoug
+Baar,ZG,47.20,8.53,,
+Fribourg,FR,46.81,7.16,bi,Freiburg
+Bulle,FR,46.62,7.06,fr,
+Murten,FR,46.93,7.12,bi,Morat
+Solothurn,SO,47.21,7.54,,Soleure
+Grenchen,SO,47.19,7.40,,Granges
+Olten,SO,47.35,7.90,,
+Basel,BS,47.56,7.59,,Bâle|Basle|Bale
+Liestal,BL,47.48,7.73,,
+Allschwil,BL,47.55,7.54,,
+Hölstein,BL,47.42,7.77,,Holstein
+Schaffhausen,SH,47.70,8.63,,Schaffhouse
+Herisau,AR,47.39,9.28,,
+Appenzell,AI,47.33,9.41,,
+St. Gallen,SG,47.42,9.37,,St Gallen|Sankt Gallen|Saint-Gall
+Rapperswil-Jona,SG,47.23,8.82,,Rapperswil
+Wil,SG,47.46,9.05,,
+Bad Ragaz,SG,47.00,9.50,,
+Chur,GR,46.85,9.53,,Coire
+Davos,GR,46.80,9.84,,
+St. Moritz,GR,46.50,9.84,,St Moritz|Saint Moritz|San Murezzan
+Arosa,GR,46.78,9.68,,
+Klosters,GR,46.87,9.88,,
+Flims,GR,46.83,9.28,,
+Laax,GR,46.81,9.26,,
+Pontresina,GR,46.49,9.90,,
+Lenzerheide,GR,46.73,9.56,,
+Scuol,GR,46.80,10.30,,
+Samnaun,GR,46.94,10.36,,
+Poschiavo,GR,46.33,10.06,it,
+Aarau,AG,47.39,8.04,,
+Baden,AG,47.47,8.31,,
+Wettingen,AG,47.47,8.32,,
+Brugg,AG,47.48,8.21,,
+Wohlen,AG,47.35,8.28,,
+Frauenfeld,TG,47.56,8.90,,
+Kreuzlingen,TG,47.65,9.17,,
+Arbon,TG,47.52,9.43,,
+Lugano,TI,46.00,8.95,,
+Locarno,TI,46.17,8.80,,
+Bellinzona,TI,46.19,9.02,,
+Ascona,TI,46.16,8.77,,
+Mendrisio,TI,45.87,8.98,,
+Lausanne,VD,46.52,6.63,,
+Montreux,VD,46.43,6.91,,
+Vevey,VD,46.46,6.84,,
+Nyon,VD,46.38,6.24,,
+Yverdon-les-Bains,VD,46.78,6.64,,Yverdon
+Morges,VD,46.51,6.50,,
+Villars-sur-Ollon,VD,46.30,7.06,,Villars
+Le Brassus,VD,46.58,6.21,,
+Le Sentier,VD,46.61,6.24,,Vallée de Joux|Vallee de Joux
+Payerne,VD,46.82,6.94,,
+Leysin,VD,46.34,7.01,,
+Château-d'Oex,VD,46.47,7.13,,Chateau-d'Oex
+Sion,VS,46.23,7.36,fr,Sitten
+Sierre,VS,46.29,7.53,fr,Siders
+Martigny,VS,46.10,7.07,fr,
+Monthey,VS,46.25,6.95,fr,
+Brig,VS,46.32,7.99,de,Brig-Glis|Brigue
+Visp,VS,46.29,7.88,de,Viège
+Zermatt,VS,46.02,7.75,de,
+Saas-Fee,VS,46.11,7.93,de,Saas Fee
+Verbier,VS,46.10,7.23,fr,
+Crans-Montana,VS,46.31,7.48,fr,Crans Montana
+Leukerbad,VS,46.38,7.63,de,Loèche-les-Bains
+Champéry,VS,46.18,6.87,fr,Champery
+Zinal,VS,46.13,7.62,fr,
+Bettmeralp,VS,46.39,8.06,de,
+Neuchâtel,NE,46.99,6.93,,Neuchatel|Neuenburg
+La Chaux-de-Fonds,NE,47.10,6.83,,Chaux-de-Fonds
+Le Locle,NE,47.06,6.75,,
+Fleurier,NE,46.90,6.58,,
+Marin-Epagnier,NE,47.01,6.99,,Marin
+Genève,GE,46.20,6.14,,Geneva|Genf|Geneve
+Carouge,GE,46.18,6.14,,
+Meyrin,GE,46.23,6.08,,
+Plan-les-Ouates,GE,46.17,6.12,,
+Vernier,GE,46.22,6.08,,
+Delémont,JU,47.36,7.34,,Delemont|Delsberg
+Porrentruy,JU,47.42,7.08,,
+Saignelégier,JU,47.26,7.00,,Saignelegier

@@ -1,0 +1,31 @@
+{
+  "_help": "Job families shown under Filters > Job types. 'keywords' are the Scan search words used when you have not typed your own; 'jobroom_codes' are CH-ISCO-3 occupation groups that Job-Room can filter on directly (9xx = elementary occupations). The family ids must match the 'entry' groups in titles.json.",
+  "families": {
+    "hospitality":  {"label": "Hotels and restaurants (rooms, kitchen, service)", "jobroom_codes": ["513", "941", "911"],
+                     "keywords": ["Küchenhilfe", "Abwasch", "Housekeeping", "Zimmermädchen", "Servicemitarbeiter", "Frühstück", "Aide de cuisine", "Plongeur", "Femme de chambre", "Serveur", "Room attendant", "Dishwasher"]},
+    "cleaning":     {"label": "Cleaning", "jobroom_codes": ["911"],
+                     "keywords": ["Reinigungsmitarbeiter", "Unterhaltsreinigung", "Agent d'entretien", "Nettoyage"]},
+    "warehouse":    {"label": "Warehouse, parcels, moving, airport ground jobs", "jobroom_codes": ["933"],
+                     "keywords": ["Kommissionierer", "Lagermitarbeiter", "Verpacker", "Magasinier", "Manutentionnaire"]},
+    "factory":      {"label": "Factory and production (incl. watch assembly)", "jobroom_codes": ["932"],
+                     "keywords": ["Produktionsmitarbeiter", "Montagemitarbeiter", "Opérateur de production", "Opérateur horlogerie", "Hilfsarbeiter"]},
+    "agriculture":  {"label": "Farms and harvest", "jobroom_codes": ["921"],
+                     "keywords": ["Erntehelfer", "Vendange", "Ouvrier agricole"]},
+    "retail":       {"label": "Shops: shelves and till", "jobroom_codes": ["523"],
+                     "keywords": ["Regalauffüller", "Caissier"]},
+    "construction": {"label": "Building-site helpers", "jobroom_codes": ["931"],
+                     "keywords": ["Bauhelfer", "Aide-maçon"]},
+    "tourism":      {"label": "Ski resorts and lifts", "jobroom_codes": [],
+                     "keywords": ["Liftmitarbeiter", "Saisonmitarbeiter", "Bergbahn"]},
+    "events":       {"label": "Events and catering", "jobroom_codes": [],
+                     "keywords": ["Eventhelfer"]},
+    "gardening":    {"label": "Gardening helpers", "jobroom_codes": [],
+                     "keywords": ["Hilfsgärtner"]},
+    "carwash":      {"label": "Car wash", "jobroom_codes": [],
+                     "keywords": ["Autowaschanlage"]},
+    "childcare":    {"label": "Au pair and nanny", "jobroom_codes": [],
+                     "keywords": ["Au pair"]},
+    "general":      {"label": "General helper jobs (Aushilfe, Helfer)", "jobroom_codes": ["962"],
+                     "keywords": ["Aushilfe", "English"]}
+  }
+}

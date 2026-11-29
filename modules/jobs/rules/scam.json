@@ -1,0 +1,9 @@
+{
+  "_help": "Each flag is shown in red on the ad if any of its patterns match.",
+  "flags": [
+    {"label": "Asks you to talk on WhatsApp or Telegram", "patterns": ["whats ?app", "telegram"]},
+    {"label": "Mentions a fee or payment from you", "patterns": ["(registration|training|application|starter|admin\\w*|processing|visa|placement) fees?", "anmeldegebühr", "bearbeitungsgebühr", "vermittlungsgebühr", "frais (d'inscription|de dossier|de formation|de placement)", "pay (a|the) (small )?(fee|deposit)", "send (us )?money"]},
+    {"label": "Pay looks too good for the work", "patterns": ["earn (up to )?(chf|\\$|€|eur)?\\s?\\d{3,}\\s?(per|a|/)\\s?(day|tag|jour)", "(chf|\\$|€)\\s?\\d{3,}\\s?(per|a|/)\\s?(day|tag|jour)", "easy money", "get rich", "no interview"]},
+    {"label": "Online 'tasks', reviews or crypto", "patterns": ["like (and|&) (rate|review)", "product reviews?", "rate (products|hotels|apps)", "crypto", "bitcoin", "usdt"]}
+  ]
+}

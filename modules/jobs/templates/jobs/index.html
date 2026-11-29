@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Jobs · SVICA{% endblock %}
+{% block content %}
+<h1>Jobs</h1>
+<p class="lead">
+  Places: <b>{{ 'All of Switzerland' if p.cantons is none else (p.cantons|join(', ') or 'none selected') }}</b>
+  {% if p.near_town and p.near_km %} · within {{ p.near_km }} km of {{ p.near_town }}{% endif %}
+  {% if p.skills %} · your skills: {{ p.skills|length }} ticked{% endif %}
+  <br><small>Bar before the place: <span class="lang-de">German-speaking</span> <span class="lang-bi">bilingual</span> <span class="lang-fr">French-speaking</span> <span class="lang-it">Italian-speaking</span></small>
+</p>
+<div class="bar">
+  <form method="post" action="{{ url_for('jobs.scan') }}"><button class="btn" data-busy="Scanning… this can take a few minutes">Scan</button></form>
+  <a class="btn light" href="{{ url_for('jobs.filters') }}">Filters</a>
+  <a class="btn light" href="{{ url_for('jobs.assisted') }}">jobs.ch, jobup.ch and more</a>
+  <form method="post" action="{{ url_for('jobs.rescore') }}"><button class="btn light" title="Use after editing the rule files">Re-check all ads</button></form>
+  <form method="post" action="{{ url_for('jobs.clear') }}" onsubmit="return confirm('Delete all ads except Saved and Applied? Press Scan afterwards to fetch new ones.')">
+    <button class="btn light" title="Deletes every ad except the ones you marked Saved or Applied">Clear results</button></form>
+</div>
+<div class="src-status">
+  {% for s in sources if s.mode == 'auto' %}
+    {% set run = runs.get(s.id) %}
+    <span class="{{ 'broken' if run and run.error else '' }}" title="{{ run.error if run and run.error else s.note }}">
+      {{ s.name }}: {% if not run %}not scanned yet{% elif run.error %}needs fixing{% else %}{{ run.count }} ads, {{ run.ran_at[:16]|replace('T',' ') }}{% endif %}
+    </span>
+  {% endfor %}
+</div>
+<div class="tabs" style="margin-top:14px">
+  {% for key, label in tabs %}
+    <a class="tab {{ key }} {% if tab == key %}active{% endif %}" href="?tab={{ key }}">{{ label }} ({{ counts.get(key, 0) }})</a>
+  {% endfor %}
+</div>
+{% if tab == 'hidden' and not p.show_hidden %}
+  <div class="panel">Hidden ads ask for German above A2, French, experience, a diploma or specialist skills, or are skilled jobs. They are kept, not deleted.
+    Switch on <b>Show Hidden</b> in <a href="{{ url_for('jobs.filters') }}">Filters</a> to see them.</div>
+{% elif not rows %}
+  <div class="panel muted">Nothing here yet. Press <b>Scan</b>, or send ads from jobs.ch with the bookmark.</div>
+{% endif %}
+{% if tab == 'possible' and rows %}
+  <div class="panel tier-legend">Sorted by your chance of getting the job:
+    <span class="badge tier-likely">Likely</span> most signs point your way ·
+    <span class="badge tier-maybe">Maybe</span> German or the experience wanted is unclear ·
+    <span class="badge tier-long_shot">Long shot</span> several things speak against it.
+    Ads with almost no chance are moved to Hidden as "Very unlikely".</div>
+{% endif %}
+{% set tier_titles = {'likely': 'Likely', 'maybe': 'Maybe', 'long_shot': 'Long shot'} %}
+{% for r in rows %}
+  {% if tab == 'possible' and r.tier in tier_titles and (loop.first or loop.previtem.tier != r.tier) %}
+    <h2 class="tier-head tier-{{ r.tier }}">{{ tier_titles[r.tier] }}</h2>
+  {% endif %}
+  {% include "jobs/_card.html" %}
+{% endfor %}
+{% endblock %}

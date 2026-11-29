@@ -1,0 +1,120 @@
+{
+  "_help": "Small skills you can tick in Filters. If an ad asks for one you have ticked, it counts as OK. If not: skills marked \"experience\": true are required experience (Hidden when demanded in the requirements); the others make the ad at best 'Possible'.",
+  "skills": [
+    {
+      "id": "driving_b",
+      "label": "Driving licence B (car)",
+      "patterns": [
+        "driving licen[cs]e",
+        "driver'?s licen[cs]e",
+        "führerschein",
+        "fahrausweis",
+        "permis de conduire",
+        "permis b\\b"
+      ]
+    },
+    {
+      "id": "forklift",
+      "label": "Forklift licence",
+      "patterns": [
+        "forklift",
+        "stapler",
+        "cariste",
+        "chariot élévateur"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen work",
+      "patterns": [
+        "kitchen experience",
+        "küchenerfahrung",
+        "erfahrung in der küche",
+        "expérience en cuisine"
+      ],
+      "experience": true
+    },
+    {
+      "id": "service",
+      "label": "Waiting tables / bar",
+      "patterns": [
+        "service experience",
+        "serviceerfahrung",
+        "erfahrung im service",
+        "expérience (en|du) service",
+        "expérience en salle",
+        "barista experience"
+      ],
+      "experience": true
+    },
+    {
+      "id": "cleaning",
+      "label": "Cleaning / housekeeping",
+      "patterns": [
+        "cleaning experience",
+        "housekeeping experience",
+        "reinigungserfahrung",
+        "erfahrung in der reinigung",
+        "erfahrung im housekeeping",
+        "expérience (dans le|en) nettoyage"
+      ],
+      "experience": true
+    },
+    {
+      "id": "warehouse",
+      "label": "Warehouse / logistics",
+      "patterns": [
+        "warehouse experience",
+        "lagererfahrung",
+        "erfahrung im lager",
+        "logistikerfahrung",
+        "expérience en logistique"
+      ],
+      "experience": true
+    },
+    {
+      "id": "retail",
+      "label": "Shop / retail",
+      "patterns": [
+        "retail experience",
+        "sales experience",
+        "verkaufserfahrung",
+        "erfahrung im verkauf",
+        "expérience (dans la|en) vente"
+      ],
+      "experience": true
+    },
+    {
+      "id": "care",
+      "label": "Care work (Red Cross course)",
+      "patterns": [
+        "pflegehelfer\\w*( srk)?",
+        "care experience",
+        "auxiliaire de santé",
+        "\\bsrk\\b"
+      ]
+    },
+    {
+      "id": "construction",
+      "label": "Building site work",
+      "patterns": [
+        "baustellenerfahrung",
+        "erfahrung auf dem bau",
+        "construction experience",
+        "expérience (sur les chantiers|dans le bâtiment)"
+      ],
+      "experience": true
+    },
+    {
+      "id": "computer",
+      "label": "Basic computer / MS Office",
+      "patterns": [
+        "ms[- ]office",
+        "microsoft office",
+        "pc[- ]kenntnisse",
+        "computer skills",
+        "connaissances informatiques"
+      ]
+    }
+  ]
+}

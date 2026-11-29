@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Filters · Jobs · SVICA{% endblock %}
+{% block content %}
+<h1>Filters</h1>
+<p class="lead">Changes apply to all ads you already have, not just the next scan.</p>
+<form method="post">
+  <fieldset>
+    <legend>Places</legend>
+    <label class="check"><input type="checkbox" name="all_switzerland" value="1" {% if p.cantons is none %}checked{% endif %}> <b>All of Switzerland</b> (overrides the boxes below)</label>
+    {% for lang in ['de','bi','fr','it'] if lang in by_lang %}{% set items = by_lang[lang] %}
+      <p class="lang-{{ lang }}" style="margin:12px 0 4px"><b>{{ lang_names[lang] }}</b></p>
+      <div class="grid">
+        {% for code, name in items %}
+          <label class="check"><input type="checkbox" name="cantons" value="{{ code }}" {% if p.cantons is none or code in p.cantons %}checked{% endif %}> {{ name }} ({{ code }})</label>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <p style="margin-top:14px">Only within
+      <input type="number" name="near_km" min="0" max="300" value="{{ p.near_km }}" style="width:80px"> km of
+      <input type="text" name="near_town" list="towns" value="{{ p.near_town }}" placeholder="e.g. Interlaken">
+      <span class="muted">(0 km = off)</span></p>
+    <datalist id="towns">{% for t in town_names %}<option value="{{ t }}">{% endfor %}</datalist>
+  </fieldset>
+  <fieldset>
+    <legend>Job types</legend>
+    <p class="muted">Only these count as entry-level jobs for a Good match, and Scan searches for them.</p>
+    <div class="grid">
+      {% for fid, fam in families.items() %}
+        <label class="check"><input type="checkbox" name="families" value="{{ fid }}" {% if fid in p.families %}checked{% endif %}> {{ fam.label }}</label>
+      {% endfor %}
+    </div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" name="jobroom_occupations" value="1" {% if p.jobroom_occupations %}checked{% endif %}>
+      Job-Room: also fetch the newest ads in its entry-level job groups (cleaning, kitchen help, service, warehouse, factory, farm, building-site helpers)</label>
+  </fieldset>
+  <fieldset>
+    <legend>Small skills you have</legend>
+    <p class="muted">Ads asking for a skill you tick here can still be a Good match.</p>
+    <div class="grid">
+      {% for sid, label in skills %}
+        <label class="check"><input type="checkbox" name="skills" value="{{ sid }}" {% if sid in p.skills %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Hidden ads</legend>
+    <label class="check"><input type="checkbox" name="show_hidden" value="1" {% if p.show_hidden %}checked{% endif %}> Show Hidden ads (German above A2, any French, required experience or diploma, specialist skills or a skilled job title)</label>
+  </fieldset>
+  <fieldset>
+    <legend>Search words</legend>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <label>Scan uses these (one per line){% if not p.custom_keywords %} <span class="muted">· set by Job types; type your own to override</span>{% endif %}<br><textarea name="keywords" rows="10" style="width:100%">{{ p.keywords|join('\n') }}</textarea></label>
+      <label>Searches for jobs.ch, jobup.ch and others (one per line)<br><textarea name="assisted_keywords" rows="10" style="width:100%">{{ p.assisted_keywords|join('\n') }}</textarea></label>
+    </div>
+  </fieldset>
+  <button class="btn">Save filters</button>
+  <a class="btn light" href="{{ url_for('jobs.index') }}">Cancel</a>
+</form>
+
+<fieldset id="translation" style="margin-top:18px">
+  <legend>English translation</legend>
+  <p class="muted">Free and offline: translates German, French and Italian ad titles, chips and (on request) whole ads on this PC.
+    Nothing is sent anywhere. One download of about 300 MB (about 340 MB on disk).</p>
+  <p>Installed: <b>{% for l in tr.installed %}{{ tr.names[l] }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</b>
+    {% if tr.installed %}<span class="muted">({{ tr.size_mb }} MB)</span>{% endif %}
+    {% if not tr.libraries %}<br><span class="warn">The translation libraries are missing. Close SVICA and start it again with start.bat.</span>{% endif %}</p>
+  {% if tr.installed|length < tr.langs|length %}
+  <form method="post" action="{{ url_for('jobs.translation_download') }}">
+    <button class="btn" {% if tr.status.state == 'running' %}disabled{% endif %}>Download translation models</button>
+  </form>
+  {% endif %}
+  <p id="tr-status" class="muted">{{ tr.status.message }}</p>
+</fieldset>
+{% if tr.status.state == 'running' %}
+<script>
+  (function poll() {
+    fetch("{{ url_for('jobs.translation_status') }}").then(r => r.json()).then(s => {
+      document.getElementById("tr-status").textContent = s.message;
+      if (s.state === "running") setTimeout(poll, 1500); else location.reload();
+    }).catch(() => setTimeout(poll, 3000));
+  })();
+</script>
+{% endif %}
+{% endblock %}

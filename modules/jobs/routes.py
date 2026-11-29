@@ -1,0 +1,285 @@
+"""Screens for the Jobs area."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from urllib.parse import parse_qs, quote, urlencode, urlparse, urlunparse
+
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+
+from core.db import get_db
+from core.settings import get_setting, set_setting
+from modules.jobs.matcher import PREVIEW_MARK, load_rules, skill_options
+from modules.jobs import translate
+from modules.jobs.models import (Listing, clear_results, count_by_bucket, list_listings, set_status, source_runs)
+from modules.jobs.regions import CANTONS, LANG_NAMES, distance_km, language_region, town_by_name, towns
+from modules.jobs.scan import (OLD_DEFAULT_KEYWORDS, families, jobroom_codes_for, keywords_for, rescore_all, run_scan,
+                               store_listings)
+from modules.jobs.sources import SearchQuery, all_sources
+
+bp = Blueprint("jobs", __name__, template_folder="templates")
+ACCENT = "#2563eb"
+M = "jobs"
+DEFAULT_ASSISTED = ["English", "no experience", "Quereinsteiger", "sans expérience", "Housekeeping", "Küchenhilfe", "Saison"]
+TABS = [("good", "Good match"), ("possible", "Possible"), ("hidden", "Hidden"), ("saved", "Saved"), ("applied", "Applied")]
+
+
+def prefs() -> dict:
+    fams = get_setting(M, "families", None)              # None = all job families
+    fams = set(fams) if fams is not None else set(families())
+    kws = get_setting(M, "keywords", None)               # None = the words of the chosen job families
+    if kws == OLD_DEFAULT_KEYWORDS:
+        kws = None
+    return {
+        "families": fams,
+        "custom_keywords": kws is not None,
+        "jobroom_occupations": get_setting(M, "jobroom_occupations", True),
+        "cantons": get_setting(M, "cantons", None),          # None = all of Switzerland
+        "near_town": get_setting(M, "near_town", ""),
+        "near_km": get_setting(M, "near_km", 0),
+        "skills": set(get_setting(M, "skills", [])),
+        "show_hidden": get_setting(M, "show_hidden", False),
+        "keywords": kws if kws is not None else keywords_for(fams),
+        "assisted_keywords": get_setting(M, "assisted_keywords", DEFAULT_ASSISTED),
+    }
+
+
+def _near_filter(rows, p):
+    town = town_by_name(p["near_town"]) if p["near_town"] and p["near_km"] else None
+    if not town:
+        return rows
+    out = []
+    for r in rows:
+        if r["lat"] is None or r["lon"] is None:
+            out.append(r)  # unknown place: keep it rather than lose it
+            continue
+        d = distance_km(town["lat"], town["lon"], r["lat"], r["lon"])
+        if d <= float(p["near_km"]):
+            r["distance"] = round(d)
+            out.append(r)
+    return out
+
+
+@bp.route("/")
+def index():
+    conn = get_db()
+    p = prefs()
+    tab = request.args.get("tab", "good")
+    cantons = set(p["cantons"]) if p["cantons"] is not None else None
+    if tab in ("saved", "applied"):
+        rows = list_listings(conn, None, cantons, status=tab)
+    elif tab == "hidden" and not p["show_hidden"]:
+        rows = []
+    else:
+        rows = list_listings(conn, {tab}, cantons)
+    rows = _near_filter(rows, p)
+    for r in rows:
+        r["lang_region"] = language_region(r["location"], r["canton"])
+    _add_translations(conn, rows)
+    counts = count_by_bucket(conn, cantons)
+    counts["saved"] = len(list_listings(conn, None, cantons, status="saved"))
+    counts["applied"] = len(list_listings(conn, None, cantons, status="applied"))
+    sources = all_sources()
+    runs = source_runs(conn)
+    return render_template("jobs/index.html", active=M, accent=ACCENT, rows=rows, tab=tab, tabs=TABS,
+                           counts=counts, p=p, sources=sources, runs=runs, cantons=CANTONS,
+                           lang_names=LANG_NAMES)
+
+
+def _add_translations(conn, rows) -> None:
+    """English title and chips from the translation cache (looked up only; translated at scan time)."""
+    wanted: dict[str, set] = {}
+    plan = []
+    for r in rows:
+        texts = translate.listing_texts(r["title"], r["reasons"])
+        langs = {t: translate.text_lang(t, r.get("ad_language")) for t in texts}
+        for t, lang in langs.items():
+            if lang:
+                wanted.setdefault(lang, set()).add(t)
+        plan.append((r, langs))
+    found = {lang: translate.cached(conn, texts, lang) for lang, texts in wanted.items()}
+    for r, langs in plan:
+        en = {t: found.get(lang, {}).get(t) for t, lang in langs.items() if lang}
+        en = {k: v for k, v in en.items() if v}
+        t = en.get(r["title"])
+        r["title_en"] = t if t and t.strip().lower() != r["title"].strip().lower() else None
+        for x in r["reasons"]:
+            x["en"] = translate.english_chip(x["phrase"], en)
+        r["can_translate"] = r.get("ad_language") in translate.LANGS
+
+
+@bp.post("/<int:listing_id>/translate")
+def translate_ad(listing_id: int):
+    conn = get_db()
+    row = conn.execute("SELECT text, ad_language FROM listings WHERE id = ?", (listing_id,)).fetchone()
+    if not row:
+        return jsonify({"error": "Ad not found"}), 404
+    lang = row["ad_language"]
+    if not translate.available(lang):
+        return jsonify({"error": "Translation models are not installed. Download them on the Filters page."}), 409
+    try:
+        text = translate.translate(conn, [row["text"] or ""], lang).get(row["text"] or "", "")
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"error": f"Translation failed: {exc}"}), 500
+    return jsonify({"text": text, "lang": translate.NAMES.get(lang, lang)})
+
+
+@bp.post("/translation/download")
+def translation_download():
+    translate.download_in_background()
+    return redirect(url_for("jobs.filters") + "#translation")
+
+
+@bp.get("/translation/status")
+def translation_status():
+    return jsonify({**translate.status, "installed": translate.installed_langs(),
+                    "size_mb": round(translate.models_size_mb()), "libraries": translate.libraries_ok()})
+
+
+@bp.post("/clear")
+def clear():
+    n = clear_results(get_db())
+    flash(f"Cleared {n} ads. Saved and Applied ads were kept. Press Scan to fetch new ones.", "info")
+    return redirect(url_for("jobs.index"))
+
+
+@bp.post("/scan")
+def scan():
+    conn = get_db()
+    p = prefs()
+    query = SearchQuery(keywords=p["keywords"], cantons=sorted(p["cantons"]) if p["cantons"] else [],
+                        occupations=jobroom_codes_for(p["families"]) if p["jobroom_occupations"] else [])
+    report = run_scan(conn, all_sources(), p["skills"], query, p["families"])
+    broken = [v["name"] for v in report.per_source.values() if v["error"]]
+    flash(f"Scan finished: {report.total} ads checked, {report.new} new." +
+          (f" Needs fixing: {', '.join(broken)}." if broken else ""), "error" if broken else "info")
+    return redirect(url_for("jobs.index"))
+
+
+@bp.post("/<int:listing_id>/status")
+def status(listing_id: int):
+    value = request.form.get("status") or None
+    set_status(get_db(), listing_id, None if value == "clear" else value)
+    return redirect(request.referrer or url_for("jobs.index"))
+
+
+@bp.route("/filters", methods=["GET", "POST"])
+def filters():
+    conn = get_db()
+    if request.method == "POST":
+        f = request.form
+        chosen = f.getlist("cantons")
+        set_setting(M, "cantons", None if (f.get("all_switzerland") or len(chosen) == len(CANTONS)) else chosen)
+        set_setting(M, "near_town", f.get("near_town", "").strip())
+        set_setting(M, "near_km", int(f.get("near_km") or 0))
+        set_setting(M, "skills", f.getlist("skills"))
+        set_setting(M, "show_hidden", bool(f.get("show_hidden")))
+        old = prefs()
+        fams = set(f.getlist("families")) or set(families())
+        set_setting(M, "families", None if fams == set(families()) else sorted(fams))
+        set_setting(M, "jobroom_occupations", bool(f.get("jobroom_occupations")))
+        kws = [k.strip() for k in f.get("keywords", "").splitlines() if k.strip()]
+        # unchanged default words follow the job types; words you typed yourself are kept as they are
+        set_setting(M, "keywords", None if (not kws or kws == keywords_for(old["families"])) else kws)
+        akws = [k.strip() for k in f.get("assisted_keywords", "").splitlines() if k.strip()]
+        set_setting(M, "assisted_keywords", akws or DEFAULT_ASSISTED)
+        rescore_all(conn, set(f.getlist("skills")), fams)
+        flash("Filters saved. All ads were re-checked with your skills.", "info")
+        return redirect(url_for("jobs.index"))
+    by_lang: dict[str, list] = {}
+    for code, c in CANTONS.items():
+        by_lang.setdefault(c["lang"], []).append((code, c["name"]))
+    return render_template("jobs/filters.html", active=M, accent=ACCENT, p=prefs(), by_lang=by_lang,
+                           lang_names=LANG_NAMES, skills=skill_options(), families=families(),
+                           tr={"installed": translate.installed_langs(), "size_mb": round(translate.models_size_mb()),
+                               "libraries": translate.libraries_ok(), "status": translate.status,
+                               "names": translate.NAMES, "langs": translate.LANGS},
+                           town_names=sorted(t["name"] for t in towns()))
+
+
+@bp.post("/rescore")
+def rescore():
+    load_rules.cache_clear()
+    p = prefs()
+    n = rescore_all(get_db(), p["skills"], p["families"])
+    flash(f"Re-checked {n} ads with the current rules.", "info")
+    return redirect(url_for("jobs.index"))
+
+
+BOOKMARKLET = r"""(function(){var re=/(\/vacancies\/detail\/|\/jobs\/detail\/|\/offres-emplois\/detail\/|\/stellenangebote\/detail\/|viewjob|rc\/clk|jk=|jv-details|\/job\/|\/stellenangebot\/|\/jobs\/[^\/?#]+--)/i;var here=location.href.split('#')[0];var items=[],seen={};var detail=re.test(location.pathname+location.search)&&!/[?&](term|q|keywords)=/.test(location.search);if(!detail){[].slice.call(document.querySelectorAll('a[href]')).forEach(function(a){var u=a.href.split('#')[0];if(!re.test(u)||seen[u])return;seen[u]=1;var c=a.closest('article,li,[data-cy],[class*=card],[class*=Card]')||a.parentElement;var t=(a.innerText||'').trim();if(!t)return;items.push({title:t.slice(0,200),text:(c?c.innerText:t).slice(0,3000),url:u});});}if(detail||items.length<2){var h=document.querySelector('h1');var m=document.querySelector('main')||document.body;items=[{title:(h?h.innerText:document.title).trim().slice(0,200),text:m.innerText.slice(0,20000),url:here}];}var f=document.createElement('form');f.method='POST';f.action='IMPORT_URL';f.target='_blank';var i=document.createElement('input');i.type='hidden';i.name='payload';i.value=JSON.stringify({page:here,items:items});f.appendChild(i);document.body.appendChild(f);f.submit();f.remove();})();"""
+
+
+@bp.route("/assisted")
+def assisted():
+    p = prefs()
+    query = SearchQuery(keywords=p["assisted_keywords"], cantons=sorted(p["cantons"]) if p["cantons"] else [])
+    sites = [(s, s.search_urls(query)) for s in all_sources() if s.mode == "assisted"]
+    import_url = request.host_url.rstrip("/") + url_for("jobs.import_ads")
+    bookmarklet = "javascript:" + quote(BOOKMARKLET.replace("IMPORT_URL", import_url), safe="()[]{}=;:,.'!*/?&+-_~$")
+    return render_template("jobs/assisted.html", active=M, accent=ACCENT, sites=sites, bookmarklet=bookmarklet)
+
+
+# ---- Import from the browser bookmark ------------------------------------------------------
+
+SITE_IDS = [("jobs.ch", "jobsch"), ("jobup.ch", "jobup"), ("hotelcareer", "hotelcareer"),
+            ("indeed.", "indeed"), ("europa.eu", "eures")]
+
+
+def _source_for(url: str) -> str:
+    host = urlparse(url).netloc.lower()
+    for key, sid in SITE_IDS:
+        if key in host:
+            return sid
+    return "manual"
+
+
+def _normalise_url(url: str) -> str:
+    u = urlparse(url)
+    q = parse_qs(u.query)
+    keep = {k: v for k, v in q.items() if k in ("jk", "vjk")}  # Indeed keeps the ad id in the query
+    return urlunparse((u.scheme, u.netloc.lower(), u.path.rstrip("/"), "", urlencode(keep, doseq=True), ""))
+
+
+def parse_import(payload) -> list[Listing]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+        raise ValueError("payload must be an object with an 'items' list")
+    out = []
+    # The bookmark sends several items only from a results list; those are short previews of each ad.
+    from_list = len(payload["items"]) > 1
+    for it in payload["items"][:200]:
+        if not isinstance(it, dict):
+            continue
+        url, title, text = it.get("url"), (it.get("title") or "").strip(), it.get("text") or ""
+        if not isinstance(url, str) or not re.match(r"https?://", url) or not title:
+            continue
+        url = _normalise_url(url)
+        title = title.splitlines()[0][:200]
+        sid = hashlib.sha1(url.encode()).hexdigest()[:16]
+        if from_list:
+            text = f"{text}\n{PREVIEW_MARK}"
+        out.append(Listing(source=_source_for(url), source_id=sid, title=title, company=str(it.get("company") or ""),
+                           location=str(it.get("location") or ""), canton=None, text=str(text)[:20000], url=url))
+    if not out:
+        raise ValueError("no usable ads in payload")
+    return out
+
+
+@bp.post("/import")
+def import_ads():
+    raw = request.form.get("payload") if request.form else None
+    try:
+        payload = json.loads(raw) if raw is not None else request.get_json(force=True, silent=True)
+        listings = parse_import(payload)
+    except (ValueError, TypeError) as exc:
+        if raw is not None:
+            return render_template("jobs/import_done.html", active=M, accent=ACCENT, error=str(exc), rows=[]), 400
+        return jsonify({"error": str(exc)}), 400
+    conn = get_db()
+    p = prefs()
+    new = store_listings(conn, listings, p["skills"], p["families"])
+    ids = [(l.source, l.source_id) for l in listings]
+    rows = [r for r in list_listings(conn, None, None, include_not_for_me=True) if (r["source"], r["source_id"]) in set(ids)]
+    if raw is not None:
+        return render_template("jobs/import_done.html", active=M, accent=ACCENT, rows=rows, new=new, error=None), 201
+    return jsonify({"imported": len(listings), "new": new}), 201

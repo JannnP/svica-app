@@ -1,0 +1,49 @@
+<div class="card {{ r.bucket }}{% if r.tier and r.bucket != 'hidden' %} tier-{{ r.tier }}{% endif %}">
+  <h3>
+    <a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title_en or r.title }}</a>
+    {% if r.is_new %}<span class="badge new">new</span>{% endif %}
+    {% if r.bucket == 'possible' and r.tier in ('likely', 'maybe', 'long_shot') %}
+      <span class="badge tier-{{ r.tier }}" title="Chance score {{ r.likelihood }} of 100">{{ {'likely':'Likely','maybe':'Maybe','long_shot':'Long shot'}[r.tier] }}</span>
+    {% else %}
+      <span class="badge {{ r.bucket }}">{{ {'good':'Good match','possible':'Possible','hidden':'Hidden'}[r.bucket] }}</span>
+    {% endif %}
+    {% if r.status %}<span class="badge status">{{ r.status|replace('_',' ') }}</span>{% endif %}
+    {% if r.scam_flags %}<span class="badge danger">check for scam</span>{% endif %}
+  </h3>
+  <div class="meta">
+    {{ r.company or 'Company not given' }} ·
+    <span class="lang-{{ r.lang_region or 'x' }}">{{ r.location or 'Place unknown' }}{% if r.canton %} ({{ r.canton }}){% endif %}</span>
+    {% if r.distance is defined %}· {{ r.distance }} km away{% endif %}
+    · {{ r.source }} · confidence: <b>{{ r.confidence }}</b>
+    {% if r.posted %}· posted {{ r.posted[:10] }}{% endif %}
+  </div>
+  {% if r.reasons %}
+  <div class="phrases">
+    {% for x in r.reasons %}<span class="phrase {{ x.effect }}" title="{{ x.group }}">{{ x.en or x.phrase }}</span>{% endfor %}
+  </div>
+  {% else %}
+  <div class="phrases"><span class="muted">No language or experience wording found. Read the ad to be sure.</span></div>
+  {% endif %}
+  {% if r.notes and r.bucket != 'hidden' %}
+  <div class="chance" title="How the chance score ({{ r.likelihood }} of 100) was worked out">
+    <span class="chance-bar"><span style="width: {{ r.likelihood }}%"></span></span>
+    {{ r.notes|join(' · ') }}
+  </div>
+  {% endif %}
+  {% for f in r.scam_flags %}<div class="warn">⚠ {{ f }}</div>{% endfor %}
+  {% if r.can_translate %}
+  <div class="translated-box">
+    <button type="button" class="btn small light js-translate" data-url="{{ url_for('jobs.translate_ad', listing_id=r.id) }}">Show ad in English</button>
+    <a class="small-link" href="{{ r.url }}" target="_blank" rel="noopener">View original ad</a>
+    <div class="translated" hidden></div>
+  </div>
+  {% endif %}
+  <div class="actions">
+    {% for val, label in [('saved','Save'),('applied','Applied'),('not_for_me','Not for me')] %}
+      <form method="post" action="{{ url_for('jobs.status', listing_id=r.id) }}">
+        <input type="hidden" name="status" value="{{ 'clear' if r.status == val else val }}">
+        <button class="btn small light">{{ ('✓ ' if r.status == val else '') ~ label }}</button>
+      </form>
+    {% endfor %}
+  </div>
+</div>

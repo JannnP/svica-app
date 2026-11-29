@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sent to SVICA{% endblock %}
+{% block content %}
+<h1>Sent to SVICA</h1>
+{% if error %}
+  <div class="flash error">Nothing could be read from that page ({{ error }}). Try opening a single ad and clicking the button again.</div>
+{% else %}
+  <p class="lead">{{ rows|length }} ad(s) checked, {{ new }} new. They are also in your <a href="{{ url_for('jobs.index') }}">Jobs list</a>.</p>
+  {% for r in rows %}{% include "jobs/_card.html" %}{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+"""Builds the Flask app: menu from the module list, one blueprint per module."""
+from __future__ import annotations
+
+import os
+
+from flask import Flask, render_template
+
+from core.db import DEFAULT_DB, close_db, connect, init_core
+from core.registry import discover_modules
+
+
+def create_app(db_path: str | None = None) -> Flask:
+    app = Flask(__name__, template_folder="templates", static_folder="static")
+    app.secret_key = "svica-local-only"
+    app.config["DB_PATH"] = db_path or os.environ.get("SVICA_DB") or str(DEFAULT_DB)
+
+    modules = discover_modules()
+    app.config["MODULES"] = modules
+
+    conn = connect(app.config["DB_PATH"])
+    try:
+        init_core(conn)
+        for m in modules:
+            if m.enabled and m.init_db:
+                m.init_db(conn)
+    finally:
+        conn.close()
+
+    for m in modules:
+        if m.enabled and m.blueprint is not None:
+            app.register_blueprint(m.blueprint, url_prefix=m.url)
+
+    app.teardown_appcontext(close_db)
+
+    @app.context_processor
+    def inject_menu():
+        return {"menu_modules": modules}
+
+    @app.route("/")
+    def home():
+        return render_template("home.html")
+
+    return app

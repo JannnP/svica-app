@@ -1,0 +1,234 @@
+[
+ {
+  "jobAdvertisement": {
+   "id": "5ea402e6-f377-4510-9ec3-be219e91bb99",
+   "status": "PUBLISHED_PUBLIC",
+   "sourceSystem": "JOBROOM",
+   "jobContent": {
+    "externalUrl": null,
+    "numberOfJobs": "2",
+    "jobDescriptions": [
+     {
+      "languageIsoCode": "de",
+      "title": "Servicefachkraft",
+      "description": "Bänklialp auch noch weitere Gastronomie-/ <em>Hotelbetriebe</em> gehören\nFaire Arbeitsbedingungen (unter strikter Einhaltung des L-GAV)\nEin nicht alltäglicher Arbeitsplatz in traumhafter Lage\nNeue Ideen und Veränderungen sind immer willkommen, wir wollen einen Schritt weiter gehen, uns weiterentwickeln und neue"
+     }
+    ],
+    "company": {
+     "name": "Hotel - Restaurant Bänklialp",
+     "postalCode": "6390",
+     "city": "Engelberg",
+     "countryIsoCode": "CH"
+    },
+    "employment": {
+     "startDate": null,
+     "endDate": "2027-04-30",
+     "shortEmployment": false,
+     "immediately": true,
+     "permanent": false,
+     "workloadPercentageMin": "100",
+     "workloadPercentageMax": "100",
+     "workForms": [
+      "SUNDAY_AND_HOLIDAYS",
+      "NIGHT_WORK",
+      "SHIFT_WORK"
+     ]
+    },
+    "location": {
+     "id": null,
+     "remarks": null,
+     "city": "Engelberg",
+     "postalCode": "6390",
+     "communalCode": "1402",
+     "regionCode": "OW01",
+     "cantonCode": "OW",
+     "countryIsoCode": "CH",
+     "coordinates": {
+      "lon": "8.404",
+      "lat": "46.816"
+     }
+    },
+    "occupations": [
+     {
+      "avamOccupationCode": "101865",
+      "workExperience": "MORE_THAN_1_YEAR",
+      "educationCode": "121",
+      "qualificationCode": "UNSKILLED"
+     }
+    ],
+    "languageSkills": [
+     {
+      "languageIsoCode": "de",
+      "spokenLevel": "INTERMEDIATE",
+      "writtenLevel": "BASIC"
+     },
+     {
+      "languageIsoCode": "en",
+      "spokenLevel": "BASIC",
+      "writtenLevel": "NONE"
+     }
+    ]
+   },
+   "publication": {
+    "startDate": "2026-11-26",
+    "endDate": "2026-12-26",
+    "euresDisplay": true,
+    "euresAnonymous": false,
+    "publicDisplay": true,
+    "restrictedDisplay": true,
+    "companyAnonymous": false
+   }
+  },
+  "favouriteItem": null
+ },
+ {
+  "jobAdvertisement": {
+   "id": "404f9d4d-9033-4a35-a0c0-6f46bbc2de6d",
+   "status": "PUBLISHED_PUBLIC",
+   "sourceSystem": "JOBROOM",
+   "jobContent": {
+    "externalUrl": null,
+    "numberOfJobs": "3",
+    "jobDescriptions": [
+     {
+      "languageIsoCode": "de",
+      "title": "Digital Marketing Manager 80-100% (m/w/d)",
+      "description": "Du arbeitest für rund 30 unterschiedliche <em>Hotel</em>- und Gastronomiebetriebe und kannst deren digitale Entwicklung aktiv mitgestalten. Bei uns entstehen Ideen gemeinsam im Team."
+     }
+    ],
+    "company": {
+     "name": "Schatz AG",
+     "postalCode": "6004",
+     "city": "Luzern",
+     "countryIsoCode": "CH"
+    },
+    "employment": {
+     "startDate": null,
+     "endDate": null,
+     "shortEmployment": false,
+     "immediately": true,
+     "permanent": true,
+     "workloadPercentageMin": "80",
+     "workloadPercentageMax": "100",
+     "workForms": []
+    },
+    "location": {
+     "id": null,
+     "remarks": null,
+     "city": "Luzern",
+     "postalCode": "6004",
+     "communalCode": "1061",
+     "regionCode": "LU01",
+     "cantonCode": "LU",
+     "countryIsoCode": "CH",
+     "coordinates": {
+      "lon": "8.298",
+      "lat": "47.06"
+     }
+    },
+    "occupations": [
+     {
+      "avamOccupationCode": "101326",
+      "workExperience": "MORE_THAN_3_YEARS",
+      "educationCode": "150",
+      "qualificationCode": "SKILLED"
+     }
+    ],
+    "languageSkills": [
+     {
+      "languageIsoCode": "en",
+      "spokenLevel": "BASIC",
+      "writtenLevel": "BASIC"
+     },
+     {
+      "languageIsoCode": "de",
+      "spokenLevel": "PROFICIENT",
+      "writtenLevel": "PROFICIENT"
+     },
+     {
+      "languageIsoCode": "de-ch",
+      "spokenLevel": "PROFICIENT",
+      "writtenLevel": "NONE"
+     }
+    ]
+   },
+   "publication": {
+    "startDate": "2026-11-26",
+    "endDate": "2026-12-26",
+    "euresDisplay": true,
+    "euresAnonymous": false,
+    "publicDisplay": true,
+    "restrictedDisplay": true,
+    "companyAnonymous": false
+   }
+  },
+  "favouriteItem": null
+ },
+ {
+  "jobAdvertisement": {
+   "id": "23b204f0-2f27-4941-b08c-d9e270c4ca6e",
+   "status": "PUBLISHED_PUBLIC",
+   "sourceSystem": "API",
+   "jobContent": {
+    "externalUrl": "https://www.jobup.ch/fr/emplois/detail/6b592509-9082-4a96-a537-b69a76aa9270/?utm_source=job-room.ch&utm_medium=affiliate&utm_campaign=wb:jobup|tg:b2c|cn:ch|lg:fr|ct:targeting,nonbrand,job|cd:feedonomics-jobroom|mg:job-application|pd:n|tt:organic",
+    "numberOfJobs": null,
+    "jobDescriptions": [
+     {
+      "languageIsoCode": "fr",
+      "title": "Femme de chambre pour <em>hôtels</em> 4 et 5*",
+      "description": "[One Placement Carouge Secteur <em>Hôtellerie</em>/Restauration]( )\n\n* Depuis 2002, **One Placement SA** est une agence de travail temporaire et fixe à Genève, Vaud et Bâle, spécialisée dans les secteurs suivants : <em>Hôtellerie</em>, tertiaire, médical, industrie, technique, et bâtiment."
+     }
+    ],
+    "company": {
+     "name": "One Placement Carouge Secteur Hôtellerie/Restauration",
+     "postalCode": "1227",
+     "city": "Carouge GE",
+     "countryIsoCode": "CH"
+    },
+    "employment": {
+     "startDate": null,
+     "endDate": null,
+     "shortEmployment": false,
+     "immediately": false,
+     "permanent": false,
+     "workloadPercentageMin": "60",
+     "workloadPercentageMax": "100",
+     "workForms": []
+    },
+    "location": {
+     "id": null,
+     "remarks": null,
+     "city": "Carouge GE",
+     "postalCode": "1227",
+     "communalCode": "6608",
+     "regionCode": "GE01",
+     "cantonCode": "GE",
+     "countryIsoCode": "CH",
+     "coordinates": {
+      "lon": "6.14",
+      "lat": "46.185"
+     }
+    },
+    "occupations": [
+     {
+      "avamOccupationCode": "101881",
+      "workExperience": null,
+      "educationCode": null,
+      "qualificationCode": null
+     }
+    ],
+    "languageSkills": []
+   },
+   "publication": {
+    "startDate": "2026-11-26",
+    "endDate": "2026-12-26",
+    "euresDisplay": true,
+    "euresAnonymous": false,
+    "publicDisplay": true,
+    "restrictedDisplay": true,
+    "companyAnonymous": false
+   }
+  },
+  "favouriteItem": null
+ }
+]
