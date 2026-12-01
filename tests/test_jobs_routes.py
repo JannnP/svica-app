@@ -141,3 +141,42 @@ def test_scan_without_js_redirects_back(client, monkeypatch):
     assert r.status_code == 302
     bg_scan.wait()
     bg_scan.reset()
+
+
+def test_scan_history_records_each_run_and_site(client, monkeypatch):
+    from modules.jobs import bg_scan, history, routes
+
+    bg_scan.reset()
+    gate, sources = _fake_sources()
+    gate.set()
+    monkeypatch.setattr(routes, "all_sources", lambda: sources)
+    for _ in range(2):                       # two scans: the broken site fails twice in a row
+        client.post("/jobs/scan", headers={"X-Requested-With": "fetch"})
+        bg_scan.wait()
+        client.post("/jobs/scan/dismiss")
+
+    html = client.get("/jobs/scans").data.decode()
+    assert "1 failed" in html and "Broken site (2 scans in a row)" in html
+
+    run_id = bg_scan.snapshot().get("run_id") or 2
+    page = client.get(f"/jobs/scans/{run_id}").data.decode()
+    assert "Broken site" in page and "The reader" not in page      # failed site listed with a readable reason
+    assert "Technical detail" in page and "RuntimeError: blocked" in page
+    assert page.index("Broken site") < page.index("Fake site")      # failures first
+    assert "1 new" in page or "Nothing new" in page                 # second run finds nothing new
+    assert client.get("/jobs/scans/999").status_code == 404
+    bg_scan.reset()
+
+
+def test_friendly_error_and_interrupted_run(conn):
+    from modules.jobs import history
+    from modules.jobs.models import init_db
+
+    assert "bot protection" in history.friendly_error("HTTPError: 403 Forbidden")
+    assert "did not answer" in history.friendly_error("ReadTimeout: timed out")
+    assert history.friendly_error("weird") == "Something went wrong while reading this site."
+
+    init_db(conn)
+    rid = history.start_run(conn)
+    init_db(conn)                            # app restarted while the scan was running
+    assert conn.execute("SELECT status FROM scan_runs WHERE id=?", (rid,)).fetchone()[0] == "interrupted"

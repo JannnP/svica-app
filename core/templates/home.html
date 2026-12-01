@@ -10,7 +10,7 @@
     {% if j %}
     <p class="lead home-scan">
       {% if j.last_scan %}
-        <span class="{{ 'stale' if j.stale else '' }}" title="{{ j.last_scan|replace('T', ' ') }}">Last scan <b>{{ j.last_scan_ago }}</b></span>
+        <span class="{{ 'stale' if j.stale else '' }}" title="{{ j.last_scan|replace('T', ' ') }}"><a class="scan-history-link" href="{{ url_for('jobs.scan_runs') }}">Last scan <b>{{ j.last_scan_ago }}</b></a></span>
         {% if j.broken %}· <span class="warn-text">{{ j.broken|length }} site{{ 's' if j.broken|length > 1 }} failed: {{ j.broken|join(', ') }}</span>{% endif %}
       {% else %}
         Not scanned yet

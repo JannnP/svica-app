@@ -32,7 +32,7 @@
 {% if scan_island %}
 <div class="island" id="scan-island" role="group" aria-label="Job scan" hidden
      data-status-url="{{ scan_island.status_url }}" data-dismiss-url="{{ scan_island.dismiss_url }}"
-     data-jobs-url="{{ scan_island.jobs_url }}" data-state='{{ scan_island.state|tojson }}'>
+     data-jobs-url="{{ scan_island.jobs_url }}" data-runs-url="{{ scan_island.runs_url }}" data-state='{{ scan_island.state|tojson }}'>
   <div class="island-text">
     <b class="island-title" role="status"></b>
     <span class="island-sub"></span>

@@ -41,16 +41,18 @@ addEventListener("pageshow", (e) => {
     } else {
       bar.style.width = "100%";
       title.textContent = st.error ? "Scan stopped" : "Scan finished";
-      const bits = st.error ? [st.error] : [st.new + " new ad" + (st.new === 1 ? "" : "s")];
-      if (broken.length) bits.push(plural(broken.length, "site") + " to fix: " + broken.join(", "));
-      sub.textContent = bits.join(" · ");
-      sub.title = sub.textContent;
-      if (!st.error && st.new > 0) {
-        // Pages that list ads are out of date now: offer a refresh there, a link to the ads elsewhere
-        const same = ["/", new URL(el.dataset.jobsUrl, location.href).pathname].some((p) => location.pathname.replace(/\/$/, "") === p.replace(/\/$/, ""));
-        const a = document.createElement("a");
-        a.href = same ? location.href : el.dataset.jobsUrl; a.textContent = same ? "Refresh" : "View";
-        sub.append(" · ", a);
+      sub.textContent = st.error ? st.error : st.new + " new ad" + (st.new === 1 ? "" : "s");
+      if (broken.length) {
+        const f = document.createElement("span"); f.className = "island-fail"; f.textContent = broken.length + " failed";
+        sub.append(" · ", f);
+      }
+      const runUrl = st.run_id ? el.dataset.runsUrl + "/" + st.run_id : el.dataset.runsUrl;
+      const details = document.createElement("a"); details.href = runUrl; details.textContent = "Details";
+      sub.append(" · ", details);
+      // Pages that list ads are out of date now: offer a refresh there
+      const path = location.pathname.replace(/\/$/, "");
+      if (!st.error && st.new > 0 && (path === "" || path === new URL(el.dataset.jobsUrl, location.href).pathname.replace(/\/$/, ""))) {
+        const r = document.createElement("a"); r.href = location.href; r.textContent = "Refresh"; sub.append(" · ", r);
       }
     }
   }

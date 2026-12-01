@@ -7,12 +7,12 @@ import json
 import re
 from urllib.parse import parse_qs, quote, urlencode, urlparse, urlunparse
 
-from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 
 from core.db import get_db
 from core.settings import get_setting, set_setting
 from modules.jobs.matcher import PREVIEW_MARK, load_rules, skill_options
-from modules.jobs import bg_scan, translate
+from modules.jobs import bg_scan, history, translate
 from modules.jobs.models import (Listing, clear_results, count_by_bucket, list_listings, set_status, source_runs)
 from modules.jobs.regions import CANTONS, LANG_NAMES, distance_km, language_region, town_by_name, towns
 from modules.jobs.scan import (OLD_DEFAULT_KEYWORDS, families, jobroom_codes_for, keywords_for, rescore_all,
@@ -198,7 +198,24 @@ def scan_dismiss():
 def inject_scan_island():
     """Every page gets the scan island: it starts from the current state, then app.js keeps it up to date."""
     return {"scan_island": {"status_url": url_for("jobs.scan_status"), "dismiss_url": url_for("jobs.scan_dismiss"),
-                            "jobs_url": url_for("jobs.index"), "state": bg_scan.snapshot()}}
+                            "jobs_url": url_for("jobs.index"), "runs_url": url_for("jobs.scan_runs"), "state": bg_scan.snapshot()}}
+
+
+@bp.get("/scans")
+def scan_runs():
+    conn = get_db()
+    names = {s.id: s.name for s in all_sources()}
+    streaks = [(names.get(k, k), n) for k, n in history.failing_streaks(conn).items() if n >= 2]
+    return render_template("jobs/scans.html", active=M, accent=ACCENT, runs=history.list_runs(conn),
+                           streaks=sorted(streaks, key=lambda x: -x[1]))
+
+
+@bp.get("/scans/<int:run_id>")
+def scan_run(run_id: int):
+    run = history.get_run(get_db(), run_id)
+    if not run:
+        abort(404)
+    return render_template("jobs/scan_run.html", active=M, accent=ACCENT, run=run)
 
 
 @bp.post("/<int:listing_id>/status")
@@ -345,3 +362,11 @@ def import_ads():
     if raw is not None:
         return render_template("jobs/import_done.html", active=M, accent=ACCENT, rows=rows, new=new, error=None), 201
     return jsonify({"imported": len(listings), "new": new}), 201
+
+
+@bp.app_template_filter("duration")
+def _duration(secs) -> str:
+    if secs is None:
+        return "–"
+    secs = int(round(secs))
+    return f"{secs} s" if secs < 60 else f"{secs // 60} min {secs % 60} s"

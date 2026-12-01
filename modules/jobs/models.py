@@ -78,8 +78,30 @@ def init_db(conn: sqlite3.Connection) -> None:
             count INTEGER NOT NULL,
             error TEXT
         );
+        CREATE TABLE IF NOT EXISTS scan_runs (
+            id INTEGER PRIMARY KEY,
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            status TEXT NOT NULL DEFAULT 'running',   -- running | done | error | interrupted
+            total_ads INTEGER NOT NULL DEFAULT 0,
+            new_ads INTEGER NOT NULL DEFAULT 0,
+            error TEXT
+        );
+        CREATE TABLE IF NOT EXISTS scan_run_sources (
+            run_id INTEGER NOT NULL REFERENCES scan_runs(id) ON DELETE CASCADE,
+            source TEXT NOT NULL,
+            name TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            secs REAL NOT NULL DEFAULT 0,
+            count INTEGER NOT NULL DEFAULT 0,          -- ads the site returned
+            new INTEGER NOT NULL DEFAULT 0,            -- of those, never seen before
+            error TEXT,
+            PRIMARY KEY (run_id, source)
+        );
         """
     )
+    # a scan that was running when the app stopped will never finish
+    conn.execute("UPDATE scan_runs SET status='interrupted', finished_at=started_at WHERE status='running'")
     # columns added after the first version: old databases get them here
     have = {r[1] for r in conn.execute("PRAGMA table_info(listings)")}
     for col, decl in (("likelihood", "INTEGER NOT NULL DEFAULT 0"), ("tier", "TEXT NOT NULL DEFAULT ''"),

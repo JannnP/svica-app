@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Scan history · Jobs · SVICA{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('jobs.index') }}">← Jobs</a>
+<h1>Scan history</h1>
+<p class="lead">Every scan, newest first. Open one to see which sites found something new and which failed.</p>
+
+{% if streaks %}
+<div class="flash error attention" role="note">
+  <b>Failing again and again:</b>
+  {% for name, n in streaks %}{{ name }} ({{ n }} scans in a row){{ ', ' if not loop.last }}{% endfor %}.
+  These sites are probably blocked or changed. Open the latest scan for the reason.
+</div>
+{% endif %}
+
+{% if not runs %}
+<div class="empty">
+  <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+  <p>No scans yet. Each scan you run will be listed here.</p>
+  <form method="post" action="{{ url_for('jobs.scan') }}" data-scan><button class="btn">Scan now</button></form>
+</div>
+{% else %}
+<table class="list runs">
+  <thead><tr><th>Started</th><th class="num">Took</th><th class="num">New ads</th><th class="num">Checked</th><th>Sites</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr>
+      <td><a class="run-link" href="{{ url_for('jobs.scan_run', run_id=r.id) }}">{{ r.started_at[:16]|replace('T', ' ') }}</a></td>
+      {% if r.status == 'running' %}
+        <td colspan="4"><span class="badge new">Running</span></td>
+      {% elif r.status == 'interrupted' %}
+        <td colspan="4"><span class="badge status">Interrupted</span> <span class="muted">the app was closed during this scan</span></td>
+      {% else %}
+        <td class="num">{{ r.secs|duration }}</td>
+        <td class="num">{% if r.new_ads %}<b>{{ r.new_ads }}</b>{% else %}0{% endif %}</td>
+        <td class="num">{{ r.total_ads }}</td>
+        <td>
+          {% if r.status == 'error' %}<span class="badge danger">Stopped</span>
+          {% elif r.failed %}<span class="badge danger">{{ r.failed }} failed</span> <span class="muted">of {{ r.sites }}</span>
+          {% else %}<span class="badge good">All {{ r.sites }} ok</span>{% endif %}
+        </td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

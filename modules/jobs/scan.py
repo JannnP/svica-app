@@ -120,12 +120,12 @@ def run_scan(conn: sqlite3.Connection, sources: list[Source], skills: set[str], 
         try:
             listings = src.fetch(query, known)
             n_new = store_listings(conn, listings, skills, families)
-            report.per_source[src.id] = {"name": src.name, "count": len(listings), "error": None}
+            report.per_source[src.id] = {"name": src.name, "count": len(listings), "new": n_new, "error": None}
             report.new += n_new
             record_source_run(conn, src.id, len(listings), None)
         except Exception as exc:  # noqa: BLE001 - any failure of one site is reported, not raised
             msg = f"{type(exc).__name__}: {exc}"[:300]
-            report.per_source[src.id] = {"name": src.name, "count": 0, "error": msg}
+            report.per_source[src.id] = {"name": src.name, "count": 0, "new": 0, "error": msg}
             record_source_run(conn, src.id, 0, msg)
         if progress:
             progress("done", src, report.per_source[src.id])

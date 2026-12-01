@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Scan {{ run.started_at[:16]|replace('T', ' ') }} · Jobs · SVICA{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('jobs.scan_runs') }}">← Scan history</a>
+<h1>Scan {{ run.started_at[:16]|replace('T', ' ') }}</h1>
+
+{% if run.status == 'running' %}
+  <p class="lead">Still running. This page shows the sites finished so far; reload to update.</p>
+{% elif run.status == 'interrupted' %}
+  <p class="lead">The app was closed before this scan finished. Sites that were done are listed below.</p>
+{% elif run.status == 'error' %}
+  <p class="lead">The scan stopped early: {{ run.error }}</p>
+{% endif %}
+
+<div class="stats run-stats">
+  <div class="stat"><span class="stat-num">{{ run.new_ads }}</span><span class="stat-label">new ads</span></div>
+  <div class="stat"><span class="stat-num">{{ run.total_ads }}</span><span class="stat-label">ads checked</span></div>
+  <div class="stat"><span class="stat-num">{{ run.sites|length - run.failed }}<small>/{{ run.sites|length }}</small></span><span class="stat-label">sites worked</span></div>
+  <div class="stat"><span class="stat-num">{{ run.secs|duration }}</span><span class="stat-label">took</span></div>
+</div>
+
+<h2>Sites</h2>
+<div class="site-list">
+{% for s in run.sites %}
+  <section class="panel site{{ ' failed' if s.error }}">
+    <div class="site-head">
+      <b class="site-name">{{ s.name }}</b>
+      {% if s.error %}<span class="badge danger">Failed</span>
+        {% if s.streak > 1 %}<span class="badge danger">{{ s.streak }} scans in a row</span>{% endif %}
+      {% elif s.new %}<span class="badge new">{{ s.new }} new</span>
+      {% else %}<span class="badge status">Nothing new</span>{% endif %}
+      <span class="meta site-meta">{% if not s.error %}{{ s.count }} ad{{ 's' if s.count != 1 }} · {% endif %}{{ s.secs|duration }}</span>
+    </div>
+    {% if s.error %}
+      <p class="site-why">{{ s.friendly }}</p>
+      <details class="site-tech"><summary>Technical detail</summary><code>{{ s.error }}</code></details>
+    {% elif s.ads %}
+      <ul class="site-ads">
+      {% for a in s.ads %}
+        <li>
+          <span class="num site-score" title="Chance score">{{ a.likelihood }}</span>
+          <span class="site-ad-title">{{ a.title }}<span class="muted"> · {{ a.location or 'place not given' }}</span></span>
+          <a class="btn light small" href="{{ a.url }}" target="_blank" rel="noopener">Open ad ↗</a>
+        </li>
+      {% endfor %}
+      </ul>
+      {% if s.more %}<p class="meta">and {{ s.more }} more in <a href="{{ url_for('jobs.index') }}">Jobs</a></p>{% endif %}
+    {% endif %}
+  </section>
+{% else %}
+  <div class="empty"><p>No site finished in this scan.</p></div>
+{% endfor %}
+</div>
+{% endblock %}
