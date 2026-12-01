@@ -315,7 +315,7 @@ def filters():
             if n:
                 msg += f" {n} ads re-checked with your new skills and job types."
         flash(msg, "success")
-        return redirect(url_for("jobs.filters"))
+        return redirect(url_for("jobs.index"))
     by_lang: dict[str, list] = {}
     for code, c in CANTONS.items():
         by_lang.setdefault(c["lang"], []).append((code, c["name"]))

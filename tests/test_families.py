@@ -128,9 +128,10 @@ def test_new_assisted_links():
     assert len(src["bestskijobs"].search_urls(q)) == 1
 
 
-def test_filters_save_stays_on_page_and_confirms(client):
+def test_filters_save_goes_back_to_jobs_and_confirms(client):
     r = client.post("/jobs/filters", data={"all_switzerland": "1", "families": ["cleaning"], "near_km": "0"})
-    assert r.status_code == 302 and r.headers["Location"].endswith("/jobs/filters")
-    html = client.get("/jobs/filters").get_data(as_text=True)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/jobs/")
+    html = client.get("/jobs/").get_data(as_text=True)
     assert "Filters saved." in html and 'class="flash success"' in html
+    html = client.get("/jobs/filters").get_data(as_text=True)
     assert "<details class=\"fsec advanced\"" in html and " open" not in html.split("<details class=\"fsec advanced\"")[1].split(">")[0]

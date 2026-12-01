@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Filters · Jobs · SVICA{% endblock %}
+{% from "_ui.html" import info, back_link %}
 {% block content %}
+{{ back_link(url_for('jobs.index'), 'Jobs', leave=True) }}
 <h1>Filters</h1>
-<p class="lead">Where and what to search. Saving re-checks every ad you already have, not just the next scan.</p>
+<p class="lead">Where and what to search. {{ info("Saving re-checks every ad you already have, not just the next scan.") }}</p>
 
-<form method="post" class="filters">
+<form method="post" class="filters" id="filters-form">
 
   <fieldset class="fsec" id="where">
     <legend class="fsec-head"><span class="fsec-step">1</span>Where</legend>
     <label class="chip all-ch"><input type="checkbox" id="all-ch" name="all_switzerland" value="1" {% if p.cantons is none %}checked{% endif %}> All of Switzerland</label>
-    <p class="fsec-help when-all">Searching every canton. Untick to choose cantons.</p>
     <div class="cantons">
       {% set hints = {'bi': 'French may be expected', 'fr': 'Lower chance: French usually needed', 'it': 'Lower chance: Italian usually needed'} %}
       {% for lang in ['de','bi','fr','it'] if lang in by_lang %}
@@ -28,26 +29,24 @@
       <input type="number" id="near_km" name="near_km" min="0" max="300" value="{{ p.near_km }}" class="num">
       <label for="near_town">km of</label>
       <input type="text" id="near_town" name="near_town" list="towns" value="{{ p.near_town }}" placeholder="e.g. Interlaken">
-      <span class="muted">0 km = no distance limit</span>
+      {{ info("0 km means no distance limit.") }}
     </div>
     <datalist id="towns">{% for t in town_names %}<option value="{{ t }}">{% endfor %}</datalist>
   </fieldset>
 
   <fieldset class="fsec" id="what">
-    <legend class="fsec-head"><span class="fsec-step">2</span>What jobs</legend>
-    <p class="fsec-help">Scan searches for these, and only these can be a Good match.</p>
+    <legend class="fsec-head"><span class="fsec-step">2</span>What jobs {{ info("Scan searches for these, and only these can be a Good match.") }}</legend>
     <div class="chips">
       {% for fid, fam in families.items() %}
         <label class="chip"><input type="checkbox" name="families" value="{{ fid }}" {% if fid in p.families %}checked{% endif %}> {{ fam.label }}</label>
       {% endfor %}
     </div>
     <label class="check fsec-extra"><input type="checkbox" name="jobroom_occupations" value="1" {% if p.jobroom_occupations %}checked{% endif %}>
-      Also fetch the newest Job-Room ads in its entry-level groups</label>
+      Also fetch the newest Job-Room ads (entry-level)</label>
   </fieldset>
 
   <fieldset class="fsec" id="skills">
-    <legend class="fsec-head"><span class="fsec-step">3</span>Your skills</legend>
-    <p class="fsec-help">An ad that asks for a skill you tick can still be a Good match.</p>
+    <legend class="fsec-head"><span class="fsec-step">3</span>Your skills {{ info("An ad that asks for a skill you tick can still be a Good match.") }}</legend>
     <div class="chips">
       {% for sid, label in skills %}
         <label class="chip"><input type="checkbox" name="skills" value="{{ sid }}" {% if sid in p.skills %}checked{% endif %}> {{ label }}</label>
@@ -56,7 +55,7 @@
   </fieldset>
 
   <details class="fsec advanced">
-    <summary>Advanced <span class="muted">· search words, Hidden ads</span></summary>
+    <summary>Advanced <span class="muted">· search words</span></summary>
     <label class="check"><input type="checkbox" name="show_hidden" value="1" {% if p.show_hidden %}checked{% endif %}>
       <span>Show the Hidden tab <span class="muted">(ads you most likely can't get: German above A2, French, experience, diploma)</span></span></label>
     <div class="words">
@@ -68,14 +67,15 @@
   </details>
 
   <div class="savebar">
-    <button class="btn" data-busy="Saving…">Save filters</button>
-    <a class="btn ghost" href="{{ url_for('jobs.index') }}">Back to Jobs</a>
+    <button class="btn" data-busy="Saving…">Save</button>
+    <a class="btn light" href="{{ url_for('jobs.index') }}" data-leave>Cancel</a>
+    <span class="dirty-note muted" id="dirty-note" role="status" hidden>Unsaved changes</span>
   </div>
 </form>
 
 <section class="panel tr-setup" id="translation">
   <h2>English translation <span class="badge status">One-time setup</span></h2>
-  <p class="muted">Translates German, French and Italian ads on this PC. Free, offline, nothing is sent anywhere. One download of about 300 MB.</p>
+  <p class="muted">Translates German, French and Italian ads on this PC, offline. One download of about 300 MB. {{ info("Free. Nothing is sent anywhere.") }}</p>
   {% if tr.installed %}
     <p><span class="phrase ok">Installed: {% for l in tr.installed %}{{ tr.names[l] }}{% if not loop.last %}, {% endif %}{% endfor %}</span> <span class="muted num">{{ tr.size_mb }} MB</span></p>
   {% else %}
@@ -91,6 +91,25 @@
   {% endif %}
   {% if tr.status.message %}<p id="tr-status" class="muted">{{ tr.status.message }}</p>{% endif %}
 </section>
+<script>
+// Unsaved changes: Cancel and other links ask first; Save and Cancel never lose edits silently.
+(function () {
+  const form = document.getElementById("filters-form"), note = document.getElementById("dirty-note");
+  const snap = () => JSON.stringify([...new FormData(form)]);
+  const start = snap(); let saving = false;  // saving: Save pressed, or the user already agreed to leave
+  const dirty = () => !saving && snap() !== start;
+  const sync = () => { note.hidden = !dirty(); };
+  form.addEventListener("input", sync); form.addEventListener("change", sync);
+  form.addEventListener("submit", () => { saving = true; });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (a && dirty() && !a.hasAttribute("target") && !a.getAttribute("href").startsWith("#")
+        && !(a.hasAttribute("download") || confirm("Leave without saving? Your changes to the filters will be lost."))) e.preventDefault();
+    else if (a && dirty() && !e.defaultPrevented) saving = true;
+  });
+  addEventListener("beforeunload", (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
+})();
+</script>
 {% if tr.status.state == 'running' %}
 <script>
   (function poll() {
