@@ -12,7 +12,7 @@ from flask import Blueprint, abort, current_app, flash, jsonify, redirect, rende
 from core.db import get_db
 from core.settings import get_setting, set_setting
 from modules.jobs.matcher import PREVIEW_MARK, load_rules, skill_options
-from modules.jobs import bg_scan, history, translate
+from modules.jobs import bg_scan, facts, history, translate
 from modules.jobs.models import (Listing, clear_results, list_listings, set_status, source_runs)
 from modules.jobs.regions import CANTONS, LANG_NAMES, distance_km, language_region, town_by_name, towns
 from modules.jobs.scan import (OLD_DEFAULT_KEYWORDS, families, jobroom_codes_for, keywords_for, rescore_all,
@@ -111,6 +111,7 @@ def _card_view(rows) -> None:
         r["site"] = host[4:] if host.startswith("www.") else host
         ordered = sorted(r["reasons"], key=lambda x: (_REASON_ORDER.get(x["effect"], 2), _GROUP_ORDER.get(x["group"], 5)))
         r["top_reasons"], r["more_reasons"] = ordered[:CARD_TAGS], ordered[CARD_TAGS:]
+        r["fact_chips"] = facts.chips(r.get("facts") or {})
 
 
 _GENDER_RE = re.compile(r"\(?\b[mwfd]\s*/\s*[mwfdx](\s*/\s*[mwfdx])?\b\)?", re.I)

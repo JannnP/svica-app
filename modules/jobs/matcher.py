@@ -17,6 +17,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from modules.jobs import facts
 from modules.jobs.likelihood import Signals, rate
 from modules.jobs.models import Listing, MatchResult, Reason
 
@@ -526,8 +527,9 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
             bucket, confidence = "hidden", "medium"
             worst = ", ".join([n.lower() for p, n in sorted(notes) if p < 0][:2])
             add("likelihood", f"Very unlikely: {worst}"[:CHIP_LEN + 20], "problem")
+    ad_facts = facts.extract(listing.title, listing.text, {**listing.extra, "expires": listing.expires})
     return MatchResult(bucket=bucket, confidence=confidence, reasons=reasons, ad_language=ad_lang, scam_flags=scam_flags,
-                       likelihood=points, tier=tier, notes=[n for _, n in notes])
+                       likelihood=points, tier=tier, notes=[n for _, n in notes], facts=ad_facts)
 
 
 def _language_clause(clause: str, req_ctx: bool, chip: str, rules, add, soft_all: bool = False,

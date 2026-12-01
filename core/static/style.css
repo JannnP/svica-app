@@ -211,6 +211,15 @@ h2 { font-size: var(--fs-section); margin: var(--space-5) 0 var(--space-3); }
 .phrase.problem { --c: var(--danger); --ico: var(--i-x); }
 .phrase.cap { --c: var(--possible); --ico: var(--i-help); }
 
+/* Facts about the job itself (housing, contract, workload, start, pay): neutral chips, tone only tints */
+.facts { margin: var(--space-2) 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.fact {
+  --c: var(--muted); display: inline-flex; align-items: center; font-size: var(--fs-small); padding: 2px var(--space-2);
+  border-radius: 6px; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); color: var(--text);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+}
+.fact.ok { --c: var(--good); } .fact.warn { --c: var(--possible); } .fact.none { --c: var(--muted); text-decoration: line-through; }
+
 /* Chips (tappable multi-select / filters). Selected = tinted + border + check, never solid. */
 .chip {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3);

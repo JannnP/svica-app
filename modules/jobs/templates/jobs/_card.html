@@ -52,6 +52,10 @@
     <div class="phrases"><span class="muted">No language or experience wording found. Read the ad to be sure.</span></div>
     {% endif %}
 
+    {% if r.fact_chips %}
+    <div class="facts">{% for c in r.fact_chips %}<span class="fact {{ c.tone }}" title="{{ c.kind }}">{{ c.label }}</span>{% endfor %}</div>
+    {% endif %}
+
     {% if locs %}
     <details class="job-locs" id="locs-{{ r.id }}">
       <summary><span class="job-locs-label">Pick a place</span> <span class="job-locs-names">{{ r.places[:3]|join(', ') }}{% if r.places|length > 3 %} +{{ r.places|length - 3 }}{% endif %}</span></summary>

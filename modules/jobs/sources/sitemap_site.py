@@ -26,6 +26,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 from bs4 import BeautifulSoup
 
+from modules.jobs.facts import salary_from_jsonld
 from modules.jobs.models import Listing
 from modules.jobs.regions import CANTONS, resolve_place
 from modules.jobs.sources import USER_AGENT, SearchQuery, Source
@@ -234,8 +235,14 @@ def listing_from_posting(posting: dict, url: str, source_id: str, cfg: dict) -> 
     company = html.unescape(_str(posting.get("hiringOrganization"))).strip() or cfg.get("company", cfg["name"])
     # Town, then postcode, then addressRegion (Manpower puts a municipality there, Coop a cut-off canton name).
     canton = place_canton(location, addr.get("addressRegion") or "")
+    extra = {k: v for k, v in {
+        "salary": salary_from_jsonld(posting.get("baseSalary")),
+        "employment_type": ",".join(map(str, posting["employmentType"])) if isinstance(posting.get("employmentType"), list)
+        else _str(posting.get("employmentType")),
+        "start_date": (iso_date(_str(posting.get("jobStartDate"))) or "")[:10] or None,
+    }.items() if v}
     return Listing(source=cfg["id"], source_id=source_id, title=title, company=company, location=location,
-                   canton=canton, text="\n\n".join(p for p in parts if p)[:20000],
+                   canton=canton, text="\n\n".join(p for p in parts if p)[:20000], extra=extra,
                    url=url, posted=iso_date(_str(posting.get("datePosted"))), lat=lat, lon=lon,
                    expires=iso_date(_str(posting.get("validThrough"))))
 

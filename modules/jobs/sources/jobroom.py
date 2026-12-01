@@ -77,6 +77,14 @@ def language_skill_phrase(code: str, level: str) -> str:
     return f"[Job-Room language field] {phrase}." if phrase else ""
 
 
+def _pct(v) -> int | None:
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        return None
+    return n if 0 < n <= 100 else None
+
+
 def parse_item(item: dict) -> Listing | None:
     ad = item.get("jobAdvertisement") or item
     ad_id = ad.get("id")
@@ -105,10 +113,20 @@ def parse_item(item: dict) -> Listing | None:
         lon = float(coords.get("lon")) if coords.get("lon") is not None else None
     except (TypeError, ValueError):
         lat = lon = None
+    emp = content.get("employment") or {}
+    extra = {k: v for k, v in {
+        "short_employment": bool(emp.get("shortEmployment")) or None,
+        "permanent": bool(emp.get("permanent")) or None,
+        "immediately": bool(emp.get("immediately")) or None,
+        "start_date": emp.get("startDate"),
+        "end_date": emp.get("endDate"),
+        "workload_min": _pct(emp.get("workloadPercentageMin")),
+        "workload_max": _pct(emp.get("workloadPercentageMax")),
+    }.items() if v}
     return Listing(
         source="jobroom", source_id=str(ad_id), title=title or "(no title)", company=company,
         location=city, canton=loc.get("cantonCode"), text=text, url=AD_URL.format(id=ad_id),
-        posted=pub, lat=lat, lon=lon, expires=(ad.get("publication") or {}).get("endDate"),
+        posted=pub, lat=lat, lon=lon, expires=(ad.get("publication") or {}).get("endDate"), extra=extra,
     )
 
 

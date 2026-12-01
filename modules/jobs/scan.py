@@ -144,7 +144,8 @@ def rescore_all(conn: sqlite3.Connection, skills: set[str], families: set[str] |
     bits = []
     for r in rows:
         lst = Listing(r["source"], r["source_id"], r["title"], r["company"] or "", r["location"] or "",
-                      r["canton"], r["text"] or "", r["url"] or "", r["posted"], None, r["lat"], r["lon"])
+                      r["canton"], r["text"] or "", r["url"] or "", r["posted"], None, r["lat"], r["lon"],
+                      expires=r["expires"], extra=json.loads(r["extra"] or "{}"))
         res = score(lst, skills, families)
         upsert_listing(conn, lst, res, commit=False)  # one commit at the end: a commit per ad is slow on disk
         bits.append((res.ad_language, lst.title, res.reasons))

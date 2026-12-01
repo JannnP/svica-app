@@ -23,6 +23,7 @@ class Listing:
     lat: Optional[float] = None
     lon: Optional[float] = None
     expires: Optional[str] = None   # when the ad stops being online (Job-Room endDate, JSON-LD validThrough)
+    extra: dict = field(default_factory=dict)  # structured fields the site gave (workload, start, pay ...), see facts.extract
 
 
 @dataclass
@@ -42,6 +43,7 @@ class MatchResult:
     likelihood: int = 0         # 0-100 for Good and Possible ads (modules/jobs/likelihood.py), 0 for Hidden
     tier: str = ""              # "good" | "likely" | "maybe" | "long_shot" ("" for Hidden)
     notes: list[str] = field(default_factory=list)  # why the likelihood is what it is, in English
+    facts: dict = field(default_factory=dict)       # modules/jobs/facts.py: housing, contract, workload, start, pay ...
 
 
 STATUSES = ("saved", "applied", "not_for_me")
@@ -107,7 +109,8 @@ def init_db(conn: sqlite3.Connection) -> None:
     have = {r[1] for r in conn.execute("PRAGMA table_info(listings)")}
     for col, decl in (("likelihood", "INTEGER NOT NULL DEFAULT 0"), ("tier", "TEXT NOT NULL DEFAULT ''"),
                       ("notes", "TEXT NOT NULL DEFAULT '[]'"), ("expires", "TEXT"), ("closed_at", "TEXT"),
-                      ("missed", "INTEGER NOT NULL DEFAULT 0")):
+                      ("missed", "INTEGER NOT NULL DEFAULT 0"), ("facts", "TEXT NOT NULL DEFAULT '{}'"),
+                      ("extra", "TEXT NOT NULL DEFAULT '{}'")):
         if col not in have:
             conn.execute(f"ALTER TABLE listings ADD COLUMN {col} {decl}")
     conn.commit()
@@ -137,8 +140,8 @@ def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResu
         """
         INSERT INTO listings (source, source_id, title, company, location, canton, lat, lon, text, url,
                               posted, bucket, confidence, ad_language, reasons, scam_flags,
-                              likelihood, tier, notes, is_new, first_seen, last_seen, expires)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)
+                              likelihood, tier, notes, is_new, first_seen, last_seen, expires, facts, extra)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?)
         ON CONFLICT (source, source_id) DO UPDATE SET
             title=excluded.title, company=excluded.company, location=excluded.location,
             canton=excluded.canton, lat=excluded.lat, lon=excluded.lon, text=excluded.text,
@@ -146,12 +149,14 @@ def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResu
             confidence=excluded.confidence, ad_language=excluded.ad_language,
             reasons=excluded.reasons, scam_flags=excluded.scam_flags, likelihood=excluded.likelihood,
             tier=excluded.tier, notes=excluded.notes, last_seen=excluded.last_seen,
-            expires=COALESCE(excluded.expires, listings.expires)
+            expires=COALESCE(excluded.expires, listings.expires), facts=excluded.facts,
+            extra=CASE WHEN excluded.extra != '{}' THEN excluded.extra ELSE listings.extra END
         """,
         (listing.source, listing.source_id, listing.title, listing.company, listing.location,
          listing.canton, listing.lat, listing.lon, listing.text, listing.url, listing.posted,
          result.bucket, result.confidence, result.ad_language, reasons, flags,
-         result.likelihood, result.tier, notes, now, now, listing.expires),
+         result.likelihood, result.tier, notes, now, now, listing.expires,
+         json.dumps(result.facts, ensure_ascii=False), json.dumps(listing.extra or {}, ensure_ascii=False)),
     )
     if commit:
         conn.commit()
@@ -190,6 +195,7 @@ def list_listings(conn: sqlite3.Connection, buckets: set[str] | None = None,
         d["reasons"] = json.loads(d["reasons"])
         d["scam_flags"] = json.loads(d["scam_flags"])
         d["notes"] = json.loads(d.get("notes") or "[]")
+        d["facts"] = json.loads(d.get("facts") or "{}")
         rows.append(d)
     return rows
 
