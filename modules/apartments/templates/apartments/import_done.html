@@ -9,7 +9,9 @@
   <p><a class="btn light" href="{{ url_for('apartments.add') }}">Add flat by hand</a></p>
 {% else %}
   <h1>{{ rows|length }} flat{{ 's' if rows|length != 1 }} sent</h1>
-  <p class="lead">{{ new }} new. Scored with your Filters.</p>
+  <p class="lead">{{ new }} new, saved in <b>{{ search.name }}</b>. Scored with your filters.
+    {% if skipped %}{{ skipped }} did not fit the search's filters and {{ 'is' if skipped == 1 else 'are' }} not shown.{% endif %}
+    {% if run %}<a href="{{ url_for('apartments.find') }}">Back to the sites</a> to send the next page, then press Finish.{% endif %}</p>
   {% for r in rows %}{% with show_bucket = True %}{% include "apartments/_card.html" %}{% endwith %}{% endfor %}
 {% endif %}
 {% endblock %}

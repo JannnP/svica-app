@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit search' if search else 'New search' }} · Apartments · SVICA{% endblock %}
+{% from "_ui.html" import info, back_link %}
+{% macro tri(name, value, yes, no) %}
+  <div class="chips" role="radiogroup">
+    <label class="chip"><input type="radio" name="{{ name }}" value="" {% if not value %}checked{% endif %}>Any</label>
+    <label class="chip"><input type="radio" name="{{ name }}" value="yes" {% if value == 'yes' %}checked{% endif %}>{{ yes }}</label>
+    {% if no %}<label class="chip"><input type="radio" name="{{ name }}" value="no" {% if value == 'no' %}checked{% endif %}>{{ no }}</label>{% endif %}
+  </div>
+{% endmacro %}
+{% block content %}
+{{ back_link(url_for('apartments.index', search=search.id) if search else url_for('apartments.index'), 'Apartments', leave=True) }}
+<h1>{{ 'Edit search' if search else 'New search' }}</h1>
+<p class="lead">Every search keeps its own filters and its own flats. Leave a filter empty if you do not mind.
+  {{ info("A flat whose ad does not say (beds, pets, parking...) stays in, and the card says so. It is left out only when the ad says it does not fit.") }}</p>
+
+<form method="post" class="filters apt-form" id="filters-form">
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">1</span>Name</legend>
+    <label class="field"><span>Name {{ info("Shown in the list of past searches. Empty = a short summary of the filters.") }}</span>
+      <input type="text" name="name" value="{{ name }}" maxlength="80" placeholder="e.g. Zermatt winter, 2 people"></label>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">2</span>What kind {{ info("Empty = every kind. A serviced or holiday apartment is a furnished flat in a hotel-like building. Staff housing is a room that comes with a job.") }}</legend>
+    <div class="chips">
+      {% for k, label in kind_choices %}<label class="chip"><input type="checkbox" name="kinds" value="{{ k }}" {% if k in f.kinds %}checked{% endif %}>{{ label }}</label>{% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">3</span>Size and people</legend>
+    <div class="apt-form-grid">
+      <label class="field"><span>People who will live there</span><input type="number" name="people" min="0" max="12" value="{{ f.people or '' }}"></label>
+      <label class="field"><span>Beds at least</span><input type="number" name="beds_min" min="0" max="20" value="{{ f.beds_min or '' }}"></label>
+      <label class="field"><span>Rooms from</span><input type="text" inputmode="decimal" name="rooms_min" value="{{ '%g' % f.rooms_min if f.rooms_min else '' }}" placeholder="1.5"></label>
+      <label class="field"><span>Rooms up to</span><input type="text" inputmode="decimal" name="rooms_max" value="{{ '%g' % f.rooms_max if f.rooms_max else '' }}" placeholder="4.5"></label>
+      <label class="field"><span>Size from (m²)</span><input type="number" name="size_min" min="0" value="{{ f.size_min or '' }}"></label>
+      <label class="field"><span>Size up to (m²)</span><input type="number" name="size_max" min="0" value="{{ f.size_max or '' }}"></label>
+    </div>
+    <p class="muted">Swiss ads count the living room: 2.5 rooms is a flat for two. If an ad gives no beds, SVICA guesses from the rooms.</p>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">4</span>Money</legend>
+    <div class="apt-form-grid">
+      <label class="field"><span>Rent up to, whole flat (CHF/month)</span><input type="number" name="rent_max" min="0" value="{{ f.rent_max or '' }}"></label>
+      <label class="field"><span>Rent up to, each person (CHF/month)</span><input type="number" name="rent_max_pp" min="0" value="{{ f.rent_max_pp or '' }}"></label>
+      <label class="field"><span>Deposit at most (months of rent)</span><input type="text" inputmode="decimal" name="deposit_max_months" value="{{ '%g' % f.deposit_max_months if f.deposit_max_months else '' }}" placeholder="3"></label>
+    </div>
+    <label class="check fsec-extra"><input type="checkbox" name="utilities_incl" value="1" {% if f.utilities_incl %}checked{% endif %}>Only rents with utilities included</label>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">5</span>Where</legend>
+    <div class="near">
+      <label for="radius_km">Within</label>
+      <input type="number" id="radius_km" name="radius_km" min="0" max="300" value="{{ f.radius_km or '' }}" class="num">
+      <label for="town">km of</label>
+      <input type="text" id="town" name="town" list="towns" value="{{ f.town }}" placeholder="e.g. Zermatt">
+      {{ info("Needs both. SVICA knows about 120 towns; the list shows them. The site links also search this town.") }}
+    </div>
+    <datalist id="towns">{% for t in town_names %}<option value="{{ t }}">{% endfor %}</datalist>
+    <p class="region-name muted">Or whole cantons</p>
+    <div class="cantons">
+      {% for lang in ['de','bi','fr','it'] if lang in by_lang %}
+        <div class="region"><p class="region-name lang-{{ lang }}">{{ lang_names[lang] }}</p>
+          <div class="chips">{% for code, cname in by_lang[lang] %}<label class="chip"><input type="checkbox" name="cantons" value="{{ code }}" {% if code in f.cantons %}checked{% endif %}>{{ cname }} <span class="chip-code">{{ code }}</span></label>{% endfor %}</div></div>
+      {% endfor %}
+    </div>
+    <label class="field apt-start"><span>Walk to a station up to (minutes) {{ info("Only if the ad says it, e.g. 5 min to the station.") }}</span>
+      <input type="number" name="transit_max" min="0" max="60" value="{{ f.transit_max or '' }}"></label>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">6</span>When</legend>
+    <div class="apt-form-grid">
+      <label class="field"><span>Free from</span><input type="date" name="move_from" value="{{ f.move_from }}"></label>
+      <label class="field"><span>Free at the latest</span><input type="date" name="move_to" value="{{ f.move_to }}"></label>
+      <label class="field"><span>I need it for (months)</span><input type="number" name="stay_months" min="0" max="120" value="{{ f.stay_months or '' }}"></label>
+    </div>
+    <p class="muted">A flat whose minimum rental is longer than your stay is left out.</p>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">7</span>Features</legend>
+    <p class="region-name">Furnished</p>{{ tri('furnished', f.furnished, 'Furnished', 'Unfurnished') }}
+    <p class="region-name">Pets</p>{{ tri('pets', f.pets, 'Pets allowed', none) }}
+    <div class="chips apt-features">
+      <label class="chip"><input type="checkbox" name="parking" value="1" {% if f.parking %}checked{% endif %}>Parking</label>
+      <label class="chip"><input type="checkbox" name="balcony" value="1" {% if f.balcony %}checked{% endif %}>Balcony or terrace</label>
+      <label class="chip"><input type="checkbox" name="washer" value="1" {% if f.washer %}checked{% endif %}>Washing machine</label>
+      <label class="chip"><input type="checkbox" name="lift" value="1" {% if f.lift %}checked{% endif %}>Lift or step-free</label>
+    </div>
+  </fieldset>
+
+  <details class="fsec advanced">
+    <summary>Advanced</summary>
+    <label class="check"><input type="checkbox" name="no_scam" value="1" {% if f.no_scam %}checked{% endif %}>Leave out flats with warning signs of a scam</label>
+    <label class="check"><input type="checkbox" name="include_unknown" value="1" {% if f.include_unknown %}checked{% endif %}>
+      <span>Keep flats where the ad does not say <span class="muted">(recommended: most ads leave things out)</span></span></label>
+  </details>
+
+  <div class="savebar">
+    <button class="btn" data-busy="Saving…">{{ 'Save search' if search else 'Create search' }}</button>
+    <a class="btn light" href="{{ url_for('apartments.index', search=search.id) if search else url_for('apartments.index') }}" data-leave>Cancel</a>
+    {% if search %}<button class="btn ghost danger" formaction="{{ url_for('apartments.search_delete', search_id=search.id) }}" formnovalidate
+      onclick="return confirm('Delete this search and its run history? The flats stay in other searches.')">Delete</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

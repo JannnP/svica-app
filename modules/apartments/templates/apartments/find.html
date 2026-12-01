@@ -4,7 +4,26 @@
 {% block content %}
 {{ back_link(url_for('apartments.index'), 'Apartments') }}
 <h1>Find flats</h1>
-<p class="lead">SVICA does not read housing sites by itself. Open a site, find a flat, then click <b>Send flat to SVICA</b> in your bookmarks bar to score it.</p>
+<p class="lead">For the search <a href="{{ url_for('apartments.index', search=search.id) }}"><b>{{ search.name }}</b></a>: {{ summary }}.
+  Open a site, set the same filters there, then click <b>Send flat to SVICA</b> on a results page or a flat.</p>
+
+{% if run %}
+<div class="panel apt-run" role="status">
+  <div><b>Re-search open.</b> {{ run_sent }} flat{{ 's' if run_sent != 1 }} seen again so far. Send every results page you care about, then press Finish.</div>
+  <div class="apt-run-actions"><form method="post" action="{{ url_for('apartments.search_finish', search_id=search.id) }}"><button class="btn small">Finish</button></form></div>
+</div>
+{% endif %}
+
+<section class="panel apt-modes">
+  <h2>How each site is read</h2>
+  <p><span class="badge good">Automatic</span>
+    {% if modes.auto %}{% for s in modes.auto %}{{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+    {% else %}<b>none yet.</b> Only a site whose rules allow it is read by SVICA. We checked on {{ checked }} and none qualified.{% endif %}</p>
+  <p><span class="badge status">Manual</span> All the others: you open the search, SVICA scores what you send with the bookmark.</p>
+  <details class="apt-why"><summary>Why each site is manual</summary>
+    <ul>{% for s in modes.manual %}<li><b>{{ s.name }}</b> <span class="muted">{{ s.evidence }}</span></li>{% endfor %}</ul>
+  </details>
+</section>
 
 <details class="panel setup" id="setup" open>
   <summary>
@@ -16,8 +35,8 @@
     <li>Drag this button onto the bar:
       <a class="btn" id="bookmarklet" href="{{ bookmarklet }}">Send flat to SVICA</a>
       <span class="drag-hint" id="drag-hint" role="status" hidden>Drag it to the bar, don't click it.</span></li>
-    <li>On a flat's page, click it. A new tab shows the score.
-      {% call info() %}It sends the page you are looking at, one flat at a time. SVICA must be running (start.bat). If a site blocks it, copy the ad text into <a href="{{ url_for('apartments.add') }}">Add flat</a>.{% endcall %}</li>
+    <li>On a results page click it: up to 60 flats are sent at once. On a single flat's page it sends that flat with the full text. A new tab shows the scores.
+      {% call info() %}A results card is a short preview, so the score may change when you open the flat and send it again. SVICA must be running (start.bat). If a site blocks the button, copy the ad into <a href="{{ url_for('apartments.add') }}">Add flat</a>.{% endcall %}</li>
   </ol>
   <div class="setup-foot"><button type="button" class="btn light small" id="setup-ok">Done, hide this</button></div>
 </details>
@@ -27,7 +46,7 @@
 <ul class="panel site-list">
   {% for s in groups[g] %}
   <li class="site-row">
-    <div class="site-info"><h3>{{ s.name }}</h3><p class="meta">{{ s.why }}</p></div>
+    <div class="site-info"><h3>{{ s.name }} <span class="badge status">Manual</span></h3><p class="meta">{{ s.why }}</p></div>
     <a class="btn small light site-open" href="{{ s.href }}" target="_blank" rel="noopener"><span>Open{% if place and '{loc}' in s.url %} {{ place }}{% endif %}</span>{{ icon("external-link", "s") }}</a>
   </li>
   {% endfor %}
