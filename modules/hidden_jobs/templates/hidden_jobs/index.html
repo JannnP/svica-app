@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Hidden jobs · SVICA{% endblock %}
+{% from "_ui.html" import info %}
 {% block content %}
 <h1>Hidden jobs</h1>
-<p class="lead">Employers who often hire without posting on job boards. Watch their career pages and apply to them directly.</p>
+<p class="lead">Employers who often hire without posting on job boards. Apply to them directly.</p>
 
-<div class="tabs">
-  {% for key, label in tabs %}<a class="tab {% if tab == key %}active{% endif %}" href="?tab={{ key }}">{{ label }}</a>{% endfor %}
-</div>
+<div class="tabs-wrap"><nav class="tabs" aria-label="Hidden jobs lists">
+  {% for key, label in tabs %}<a class="tab {% if tab == key %}active{% endif %}" href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav></div>
 
 {% if tab in dict(industries) %}
   {% set sm = summary %}
@@ -17,7 +18,7 @@
         {% if sm.broken %}<span class="badge danger">{{ sm.broken }} did not open</span>{% endif %}
         <span class="muted">{{ employers|length }} employers · last checked {{ sm.last }}</span>
       {% else %}
-        <span class="muted">{{ employers|length }} employers · not checked yet. Checking flags career pages that changed since last time.</span>
+        <span class="muted">{{ employers|length }} employers · not checked yet</span>{{ info("Checking flags career pages that changed since the last check.") }}
       {% endif %}
     </p>
     <form method="post" action="{{ url_for('hidden_jobs.check') }}">
@@ -29,11 +30,11 @@
   {% if hidden_count or include_french %}
   <form method="post" action="{{ url_for('hidden_jobs.settings') }}" class="region-note">
     {% if include_french %}
-      <span class="muted">Showing French- and Italian-speaking areas too.</span>
+      <span class="muted">Including French and Italian areas.</span>
       <button class="btn ghost small">Hide them</button>
     {% else %}
       <input type="hidden" name="include_french" value="1">
-      <span class="muted">{{ hidden_count }} more in French- or Italian-speaking areas are hidden.</span>
+      <span class="muted">{{ hidden_count }} more in French and Italian areas.</span>
       <button class="btn ghost small">Show them</button>
     {% endif %}
   </form>

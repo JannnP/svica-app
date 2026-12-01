@@ -43,11 +43,11 @@
   <p class="scan-history"><a href="{{ url_for('jobs.scan_runs') }}">Scan history: what each scan found and which sites failed</a></p>
 </details>
 
-<nav class="tabs" aria-label="Job lists">
+<div class="tabs-wrap"><nav class="tabs" aria-label="Job lists">
   {% for key, label in tabs %}
     <a class="tab {{ key }} {% if tab == key %}active{% endif %}" href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ counts.get(key, 0) }}</span></a>
   {% endfor %}
-</nav>
+</nav></div>
 
 {% if tab == 'hidden' and not p.show_hidden %}
   <div class="empty">

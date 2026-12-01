@@ -1,0 +1,5 @@
+{# Shared UI pieces. Import with: {% from "_ui.html" import info, back_link %} #}
+{# (i) button with a tap popover for non-essential explanations. Keep critical information visible instead. #}
+{% macro info(text, label="More info") %}<span class="info"><button type="button" class="info-btn" aria-label="{{ label }}" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 11v6M12 7.2v.1"/></svg></button><span class="info-pop" role="note" hidden>{{ caller() if caller else text }}</span></span>{% endmacro %}
+{# Way back to the parent page, above the page title. data-leave: asks first when the page has unsaved changes. #}
+{% macro back_link(url, label, leave=False) %}<a class="back-link" href="{{ url }}"{% if leave %} data-leave{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>{{ label }}</a>{% endmacro %}

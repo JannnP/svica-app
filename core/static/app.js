@@ -121,3 +121,63 @@ function openHashTarget() {
 }
 addEventListener("hashchange", openHashTarget);
 openHashTarget();
+
+// Info popover (.info): tap (i) to open, tap outside / Esc / another (i) to close. No hover-only tooltips.
+(function () {
+  const open = () => document.querySelectorAll(".info-pop:not([hidden])");
+  function close(except) {
+    open().forEach((p) => {
+      if (p === except) return;
+      p.hidden = true; p.previousElementSibling.setAttribute("aria-expanded", "false");
+    });
+  }
+  function place(btn, pop) {
+    pop.style.setProperty("--shift", "0px");
+    const gap = 8, r = pop.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    let shift = 0;
+    if (r.right > vw - gap) shift = vw - gap - r.right;
+    if (r.left + shift < gap) shift = gap - r.left;
+    pop.style.setProperty("--shift", shift + "px");
+    const b = btn.getBoundingClientRect();
+    pop.style.setProperty("--arrow", (b.left + b.width / 2 - pop.getBoundingClientRect().left) + "px");
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".info-btn");
+    if (!btn) { if (!e.target.closest(".info-pop")) close(); return; }
+    e.preventDefault();
+    const pop = btn.nextElementSibling, show = pop.hidden;
+    close(pop);
+    pop.hidden = !show; btn.setAttribute("aria-expanded", String(show));
+    if (show) place(btn, pop);
+  });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") { close(); document.querySelectorAll("details.menu-more[open]").forEach((d) => d.open = false); } });
+  addEventListener("resize", () => close());
+})();
+
+// ⋯ menus close when you tap elsewhere.
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("details.menu-more[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+});
+
+document.addEventListener("toggle", (e) => {
+  const d = e.target, list = d.matches && d.matches("details.menu-more") && d.querySelector(".menu-more-list");
+  if (!list || !d.open) return;
+  list.style.setProperty("--shift", "0px");
+  const r = list.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  list.style.setProperty("--shift", Math.max(8 - r.left, 0) + Math.min(vw - 8 - r.right, 0) + "px");
+}, true);
+
+// Tab rows that scroll sideways: bring the active tab into view and show a fade where more tabs hide.
+(function () {
+  document.querySelectorAll(".tabs").forEach((row) => {
+    const active = row.querySelector(".active");
+    if (active) row.scrollLeft = Math.max(0, active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2);
+    const wrap = row.parentElement && row.parentElement.classList.contains("tabs-wrap") ? row.parentElement : null;
+    if (!wrap) return;
+    const upd = () => {
+      wrap.classList.toggle("fade-l", row.scrollLeft > 4);
+      wrap.classList.toggle("fade-r", row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+    };
+    row.addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd); upd();
+  });
+})();
