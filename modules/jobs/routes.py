@@ -7,15 +7,15 @@ import json
 import re
 from urllib.parse import parse_qs, quote, urlencode, urlparse, urlunparse
 
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 
 from core.db import get_db
 from core.settings import get_setting, set_setting
 from modules.jobs.matcher import PREVIEW_MARK, load_rules, skill_options
-from modules.jobs import translate
+from modules.jobs import bg_scan, translate
 from modules.jobs.models import (Listing, clear_results, count_by_bucket, list_listings, set_status, source_runs)
 from modules.jobs.regions import CANTONS, LANG_NAMES, distance_km, language_region, town_by_name, towns
-from modules.jobs.scan import (OLD_DEFAULT_KEYWORDS, families, jobroom_codes_for, keywords_for, rescore_all, run_scan,
+from modules.jobs.scan import (OLD_DEFAULT_KEYWORDS, families, jobroom_codes_for, keywords_for, rescore_all,
                                store_listings)
 from modules.jobs.sources import SearchQuery, all_sources
 
@@ -170,15 +170,35 @@ def clear():
 
 @bp.post("/scan")
 def scan():
-    conn = get_db()
+    """Start a scan in the background. The page does not wait: the island at the top shows progress."""
     p = prefs()
     query = SearchQuery(keywords=p["keywords"], cantons=sorted(p["cantons"]) if p["cantons"] else [],
                         occupations=jobroom_codes_for(p["families"]) if p["jobroom_occupations"] else [])
-    report = run_scan(conn, all_sources(), p["skills"], query, p["families"])
-    broken = [v["name"] for v in report.per_source.values() if v["error"]]
-    flash(f"Scan finished: {report.total} ads checked, {report.new} new." +
-          (f" Needs fixing: {', '.join(broken)}." if broken else ""), "error" if broken else "info")
-    return redirect(url_for("jobs.index"))
+    started = bg_scan.start(current_app.config["DB_PATH"], all_sources(), p["skills"], query, p["families"])
+    if request.headers.get("X-Requested-With") == "fetch":
+        return jsonify({"started": started, **bg_scan.snapshot()}), 202 if started else 200
+    flash("Scan started. Progress is shown at the top." if started else "A scan is already running.", "info")
+    return redirect(request.referrer or url_for("jobs.index"))
+
+
+@bp.get("/scan/status")
+def scan_status():
+    resp = jsonify(bg_scan.snapshot())
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@bp.post("/scan/dismiss")
+def scan_dismiss():
+    bg_scan.dismiss()
+    return jsonify(bg_scan.snapshot())
+
+
+@bp.app_context_processor
+def inject_scan_island():
+    """Every page gets the scan island: it starts from the current state, then app.js keeps it up to date."""
+    return {"scan_island": {"status_url": url_for("jobs.scan_status"), "dismiss_url": url_for("jobs.scan_dismiss"),
+                            "jobs_url": url_for("jobs.index"), "state": bg_scan.snapshot()}}
 
 
 @bp.post("/<int:listing_id>/status")

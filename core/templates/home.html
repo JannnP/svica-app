@@ -21,7 +21,7 @@
   {% if j %}
   <div class="home-head-actions">
     <a class="btn ghost" href="{{ url_for('jobs.filters') }}">Filters</a>
-    <form method="post" action="{{ url_for('jobs.scan') }}"><button class="btn" data-busy="Scanning… a few minutes">Scan job sites</button></form>
+    <form method="post" action="{{ url_for('jobs.scan') }}" data-scan><button class="btn"{% if scan_island and scan_island.state.state == "running" %} disabled{% endif %}>Scan job sites</button></form>
   </div>
   {% endif %}
 </header>

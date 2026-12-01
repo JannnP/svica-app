@@ -106,12 +106,16 @@ def store_listings(conn: sqlite3.Connection, listings, skills: set[str], familie
 
 
 def run_scan(conn: sqlite3.Connection, sources: list[Source], skills: set[str], query: SearchQuery,
-             families: set[str] | None = None) -> ScanReport:
+             families: set[str] | None = None, progress=None) -> ScanReport:
+    """Scan every automatic source. `progress(event, source, info)` is optional: event is "start" before a site is
+    fetched and "done" after it (info = that site's result), so a background runner can show where it is."""
     mark_all_seen(conn)
     report = ScanReport()
     for src in sources:
         if src.mode != "auto":
             continue
+        if progress:
+            progress("start", src, None)
         known = {r["source_id"] for r in conn.execute("SELECT source_id FROM listings WHERE source=?", (src.id,))}
         try:
             listings = src.fetch(query, known)
@@ -123,6 +127,8 @@ def run_scan(conn: sqlite3.Connection, sources: list[Source], skills: set[str], 
             msg = f"{type(exc).__name__}: {exc}"[:300]
             report.per_source[src.id] = {"name": src.name, "count": 0, "error": msg}
             record_source_run(conn, src.id, 0, msg)
+        if progress:
+            progress("done", src, report.per_source[src.id])
     return report
 
 

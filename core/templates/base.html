@@ -29,6 +29,21 @@
     {% endfor %}
   </nav>
   <main>
+{% if scan_island %}
+<div class="island" id="scan-island" role="group" aria-label="Job scan" hidden
+     data-status-url="{{ scan_island.status_url }}" data-dismiss-url="{{ scan_island.dismiss_url }}"
+     data-jobs-url="{{ scan_island.jobs_url }}" data-state='{{ scan_island.state|tojson }}'>
+  <div class="island-text">
+    <b class="island-title" role="status"></b>
+    <span class="island-sub"></span>
+  </div>
+  <span class="island-spin" aria-hidden="true"></span>
+  <button type="button" class="island-close" aria-label="Dismiss scan result" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <div class="island-bar" aria-hidden="true"><span></span></div>
+</div>
+{% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
     {% endwith %}

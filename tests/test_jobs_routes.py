@@ -71,3 +71,73 @@ def test_list_page_import_is_marked_as_preview(client):
     assert all(PREVIEW_MARK in l.text for l in out)
     single = parse_import({"items": items[:1]})
     assert PREVIEW_MARK not in single[0].text
+
+
+# --- background scan -------------------------------------------------------------------------------------------
+
+def _fake_sources(boom=False):
+    import threading
+    from modules.jobs.models import Listing
+    from modules.jobs.sources import Source
+
+    gate = threading.Event()
+
+    class Fake(Source):
+        id, name, mode = "fake", "Fake site", "auto"
+
+        def fetch(self, query, known):
+            gate.wait(5)
+            return [Listing("fake", "1", "Housekeeping", "Hotel", "Zermatt", "VS", "Housekeeping, English ok", "https://x/1", None, None, None, None)]
+
+    class Broken(Source):
+        id, name, mode = "broken", "Broken site", "auto"
+
+        def fetch(self, query, known):
+            raise RuntimeError("blocked")
+
+    return gate, [Fake(), Broken()]
+
+
+def test_scan_runs_in_background_and_reports_progress(client, monkeypatch):
+    from modules.jobs import bg_scan, routes
+
+    bg_scan.reset()
+    gate, sources = _fake_sources()
+    monkeypatch.setattr(routes, "all_sources", lambda: sources)
+
+    r = client.post("/jobs/scan", headers={"X-Requested-With": "fetch"})
+    assert r.status_code == 202 and r.json["started"] is True          # returns at once, scan still running
+
+    st = client.get("/jobs/scan/status").json
+    assert st["state"] == "running" and st["total"] == 2 and st["done"] == 0
+    assert st["current"] == "Fake site"
+
+    # one scan at a time: a second press just shows the running one
+    again = client.post("/jobs/scan", headers={"X-Requested-With": "fetch"})
+    assert again.status_code == 200 and again.json["started"] is False
+    assert b'data-state' in client.get("/").data and b'"running"' in client.get("/").data  # island on every page
+
+    gate.set()
+    bg_scan.wait()
+    st = client.get("/jobs/scan/status").json
+    assert st["state"] == "finished" and st["done"] == 2 and st["new"] == 1
+    assert st["broken"] == ["Broken site"]
+    assert [s["status"] for s in st["sources"]] == ["done", "error"]
+
+    # the result stays until dismissed, then the island is gone
+    assert client.get("/jobs/scan/status").json["state"] == "finished"
+    assert client.post("/jobs/scan/dismiss").json["state"] == "idle"
+    bg_scan.reset()
+
+
+def test_scan_without_js_redirects_back(client, monkeypatch):
+    from modules.jobs import bg_scan, routes
+
+    bg_scan.reset()
+    gate, sources = _fake_sources()
+    gate.set()
+    monkeypatch.setattr(routes, "all_sources", lambda: sources)
+    r = client.post("/jobs/scan", headers={"Referer": "http://localhost/"})
+    assert r.status_code == 302
+    bg_scan.wait()
+    bg_scan.reset()

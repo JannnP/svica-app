@@ -1,8 +1,84 @@
-// Small helpers: disable a button while its form submits (scans can take a minute).
+// Small helpers: disable a button while its form submits.
 document.addEventListener("submit", (e) => {
+  if (e.target.matches("[data-scan]")) return;  // scan forms are handled by the island below
   const btn = e.target.querySelector("button[data-busy]");
   if (btn) { btn.disabled = true; btn.textContent = btn.dataset.busy; }
 });
+
+// Scan island: shows the background scan on every page. Scan buttons start it without leaving the page.
+(function () {
+  const el = document.getElementById("scan-island");
+  if (!el) return;
+  const $ = (sel) => el.querySelector(sel);
+  const title = $(".island-title"), sub = $(".island-sub"), bar = $(".island-bar span"), close = $(".island-close");
+  const scanButtons = () => document.querySelectorAll("form[data-scan] button");
+  let timer = null;
+  const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+
+  function render(st) {
+    const running = st.state === "running", finished = st.state === "finished";
+    el.hidden = !(running || finished);
+    scanButtons().forEach((b) => {
+      if (!b.dataset.label) b.dataset.label = b.textContent;
+      b.disabled = running;
+      b.textContent = running ? "Scanning…" : b.dataset.label;
+    });
+    if (!running && !finished) return;
+    const broken = st.broken || [];
+    el.classList.toggle("is-running", running);
+    el.classList.toggle("is-done", finished);
+    el.classList.toggle("has-errors", finished && (broken.length > 0 || !!st.error));
+    close.hidden = !finished;
+    if (running) {
+      title.textContent = "Scanning job sites";
+      sub.textContent = (st.current ? st.current + " · " : "") + st.done + " of " + st.total + " sites";
+      bar.style.width = (st.total ? Math.round(100 * st.done / st.total) : 0) + "%";
+    } else {
+      bar.style.width = "100%";
+      title.textContent = st.error ? "Scan stopped" : "Scan finished";
+      const bits = st.error ? [st.error] : [st.new + " new ad" + (st.new === 1 ? "" : "s")];
+      if (broken.length) bits.push(plural(broken.length, "site") + " to fix: " + broken.join(", "));
+      sub.textContent = bits.join(" · ");
+      sub.title = sub.textContent;
+      if (!st.error && st.new > 0) {
+        // Pages that list ads are out of date now: offer a refresh there, a link to the ads elsewhere
+        const same = ["/", new URL(el.dataset.jobsUrl, location.href).pathname].some((p) => location.pathname.replace(/\/$/, "") === p.replace(/\/$/, ""));
+        const a = document.createElement("a");
+        a.href = same ? location.href : el.dataset.jobsUrl; a.textContent = same ? "Refresh" : "View";
+        sub.append(" · ", a);
+      }
+    }
+  }
+
+  async function poll() {
+    clearTimeout(timer);
+    try {
+      const st = await (await fetch(el.dataset.statusUrl, { cache: "no-store" })).json();
+      render(st);
+      if (st.state === "running") timer = setTimeout(poll, 1200);
+    } catch (err) { timer = setTimeout(poll, 4000); }
+  }
+
+  document.addEventListener("submit", async (e) => {
+    const form = e.target.closest("form[data-scan]");
+    if (!form) return;
+    e.preventDefault();
+    scanButtons().forEach((b) => { b.disabled = true; });
+    try {
+      const st = await (await fetch(form.action, { method: "POST", headers: { "X-Requested-With": "fetch" } })).json();
+      render(st);
+    } catch (err) { /* the next poll shows the real state */ }
+    poll();
+  });
+
+  close.addEventListener("click", async () => {
+    el.hidden = true;
+    try { render(await (await fetch(el.dataset.dismissUrl, { method: "POST" })).json()); } catch (err) { /* ignore */ }
+  });
+
+  render(JSON.parse(el.dataset.state));
+  if (JSON.parse(el.dataset.state).state === "running") poll();
+})();
 
 // "Show ad in English": translate the full ad text on this PC (first time takes a few seconds), then toggle it.
 document.addEventListener("click", async (e) => {

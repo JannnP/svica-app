@@ -290,6 +290,45 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 /* Scrollbar: thin and passive */
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
+/* Scan island (every page): sticks to the top of the content, solid surface, no blur, never covers page buttons.
+   Spinner while running, X when finished. */
+.island {
+  position: sticky; z-index: 20; top: max(var(--space-3), env(safe-area-inset-top));
+  width: min(420px, 100%); margin: 0 auto var(--space-4);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-modal);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .16);
+}
+.island[hidden] { display: none; }
+.island-text { display: flex; flex-direction: column; min-width: 0; }
+.island-title { font-size: var(--fs-small); font-weight: 600; }
+.island-sub { font-size: var(--fs-caption); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.island.has-errors .island-sub { color: var(--danger); }
+.island-sub a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
+.island-bar { grid-column: 1 / -1; height: 6px; border-radius: var(--r-pill); background: var(--panel-2); overflow: hidden; }
+.island-bar span { display: block; height: 100%; width: 0; background: var(--focus); border-radius: inherit; transition: width var(--dur) var(--ease); }
+.island.is-done .island-bar span { background: var(--good); }
+.island-spin {
+  width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--panel-2); border-top-color: var(--focus);
+  animation: island-spin 900ms linear infinite;
+}
+.island:not(.is-running) .island-spin { display: none; }
+.island-close {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: var(--r-pill);
+  border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.island-close svg { width: 16px; height: 16px; }
+.island-close:hover { background: var(--panel-2); color: var(--text); }
+.island-close:active { transform: scale(.94); }
+.island-close[hidden] { display: none; }
+@keyframes island-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  /* No rotation: the spinner stays as a static ring and the text still says "Scanning" */
+  .island-spin { animation: none; border-top-color: var(--focus); border-right-color: var(--focus); }
+}
+
 /* ---------- 5. Page-specific ---------- */
 
 /* Home ("Today"): last scan + Scan, numbers, Apply next, Follow up */
