@@ -93,7 +93,7 @@ def test_jobroom_experience_field_becomes_a_line():
 
 def test_filters_page_has_job_types(client):
     html = client.get("/jobs/filters").get_data(as_text=True)
-    assert "Job types" in html and 'name="families"' in html and "jobroom_occupations" in html
+    assert "What jobs" in html and 'name="families"' in html and "jobroom_occupations" in html
     client.post("/jobs/filters", data={"all_switzerland": "1", "families": ["cleaning"], "near_km": "0"})
     html = client.get("/jobs/filters").get_data(as_text=True)
     import re
