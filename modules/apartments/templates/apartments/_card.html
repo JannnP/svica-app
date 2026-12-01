@@ -10,7 +10,7 @@
             {% if m.status == val %}aria-pressed="true" title="Click to undo"{% endif %}>{% if m.status == val %}{{ icon("check", "s") }}{{ status_labels[val] }}{% else %}{{ label }}{% endif %}</button>
   </form>
 {% endmacro %}
-<article id="apt-{{ r.id }}" class="card job apt {{ res.bucket }}{% if res.tier and scored %} tier-{{ res.tier }}{% endif %}">
+<article id="apt-{{ r.id }}" class="card job apt {{ res.bucket }}{% if res.tier and scored %} tier-{{ res.tier }}{% endif %}{% if r.gone_at %} gone{% endif %}">
   <div class="job-score{% if not scored %} none{% endif %}"
        {% if scored %}title="Fit for you: {{ res.score }} of 100. This is how well the ad suits a newcomer, not the landlord's choice."{% endif %}>
     <span class="job-score-num">{% if scored %}{{ res.score }}{% else %}–{% endif %}</span>
@@ -19,7 +19,9 @@
   <div class="job-main">
     <h3>
       {% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}
-      {% if r.is_new %}<span class="badge new">New</span>{% endif %}
+      {% if r.gone_at %}<span class="badge hidden" title="Not seen in the last re-search">No longer listed · {{ r.gone_at[:10] }}</span>
+      {% elif r.is_new_run %}<span class="badge new" title="First found in the latest re-search">New since last run</span>
+      {% elif r.is_new %}<span class="badge new">New</span>{% endif %}
       {% if res.scam %}<span class="badge danger">Check for scam</span>{% endif %}
       {% if show_bucket %}
         {% if res.bucket == 'hidden' %}<span class="badge hidden">Hidden</span>

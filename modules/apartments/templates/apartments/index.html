@@ -1,19 +1,65 @@
 {% extends "base.html" %}
 {% block title %}Apartments · SVICA{% endblock %}
 {% block content %}
+{% from "_ui.html" import info %}
 <header class="jobs-head">
   <div>
     <h1>Apartments</h1>
     <p class="lead">
       {{ 'Short stay' if p.profile == 'season' else 'Long term' }}{% if p.max_rent %} · up to CHF {{ p.max_rent }} each{% endif %}{% if p.people > 1 %} · {{ p.people }} share a flat{% endif %}
+      · <a href="{{ url_for('apartments.filters') }}">My situation</a>
     </p>
   </div>
   <div class="bar jobs-toolbar">
-    <a class="btn" href="{{ url_for('apartments.add') }}">Add flat</a>
-    <a class="btn light" href="{{ url_for('apartments.find') }}">Find flats</a>
-    <a class="btn light" href="{{ url_for('apartments.filters') }}">Filters</a>
+    <a class="btn" href="{{ url_for('apartments.find') }}">Find flats</a>
+    <a class="btn light" href="{{ url_for('apartments.add') }}">Add flat</a>
   </div>
 </header>
+
+<section class="apt-search" aria-label="Search">
+  <details class="apt-searches menu-more">
+    <summary class="apt-search-pick" aria-label="Choose a saved search">
+      <span class="apt-search-name">{{ icon("search") }}<b>{{ search.name }}</b></span>
+      <span class="apt-search-sum">{{ summary }}</span>
+      {{ icon("chevron-down", "s") }}
+    </summary>
+    <div class="apt-search-list menu-more-list" role="listbox" aria-label="Past searches">
+      {% for sr in searches %}
+      <div class="apt-search-row{% if sr.id == search.id %} current{% endif %}">
+        <a href="{{ url_for('apartments.index', search=sr.id) }}" class="apt-search-link"{% if sr.id == search.id %} aria-current="true"{% endif %}>
+          <b>{{ sr.name }}</b>
+          <span class="muted">{{ sr.summary }}</span>
+          <small class="muted">
+            {% if sr.run and sr.run.status == 'open' %}Re-search open{% elif sr.last_run_at %}Last run {{ sr.ago }}{% else %}Not run yet{% endif %}
+            · {{ sr.total }} listed{% if sr.new %} · <span class="apt-new">{{ sr.new }} new</span>{% endif %}{% if sr.gone %} · {{ sr.gone }} no longer listed{% endif %}
+          </small>
+        </a>
+        <form method="post" action="{{ url_for('apartments.search_rerun', search_id=sr.id) }}"><button class="btn small light" title="Search again and compare with last time">Re-search</button></form>
+      </div>
+      {% endfor %}
+      <a class="menu-more-item apt-search-new" href="{{ url_for('apartments.search_new') }}">{{ icon("plus", "s") }}<span>New search<small>Its own filters and its own results</small></span></a>
+    </div>
+  </details>
+  <div class="apt-search-actions">
+    <form method="post" action="{{ url_for('apartments.search_rerun', search_id=search.id) }}"><button class="btn light">Re-search</button></form>
+    <a class="btn ghost" href="{{ url_for('apartments.search_edit', search_id=search.id) }}">Edit filters</a>
+  </div>
+</section>
+
+{% if run %}
+<div class="panel apt-run" role="status">
+  <div>
+    <b>Re-search open.</b>
+    {{ run_sent }} flat{{ 's' if run_sent != 1 }} seen again{% if run_sites %} from {{ run_sites|join(', ') }}{% endif %}.
+    Send every results page you care about, then press Finish. Flats from those sites that you did not send again are marked
+    <i>No longer listed</i>, never deleted.
+  </div>
+  <div class="apt-run-actions">
+    <a class="btn light small" href="{{ url_for('apartments.find') }}">Open sites</a>
+    <form method="post" action="{{ url_for('apartments.search_finish', search_id=search.id) }}"><button class="btn small">Finish</button></form>
+  </div>
+</div>
+{% endif %}
 
 {% if housing %}
 <a class="panel apt-housing" href="{{ url_for('apartments.with_job') }}">
@@ -33,6 +79,7 @@
 </div>
 {% endif %}
 
+{% if excluded %}<p class="muted apt-excluded">{{ excluded }} flat{{ 's' if excluded != 1 }} in this search {{ 'does' if excluded == 1 else 'do' }} not fit its filters and {{ 'is' if excluded == 1 else 'are' }} left out. <a href="{{ url_for('apartments.search_edit', search_id=search.id) }}">Change filters</a></p>{% endif %}
 <div class="tabs-wrap"><nav class="tabs" aria-label="Flat lists">
   {% for key, label in tabs %}
     <a class="tab {{ key }} {% if tab == key %}active{% endif %}" href="?tab={{ key }}{% if target_key %}&target={{ target_key }}{% endif %}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ counts.get(key, 0) }}</span></a>
@@ -45,6 +92,8 @@
     {% if tab == 'hidden' and not p.show_hidden %}
       <p>{{ counts.get('hidden', 0) }} flats are hidden: they are far from you, over your limit or rule you out. Show them in Filters.</p>
       <a class="btn light" href="{{ url_for('apartments.filters') }}">Open Filters</a>
+    {% elif tab == 'gone' %}
+      <p>Nothing has disappeared yet. After a re-search, flats that are no longer listed are kept here with the date.</p>
     {% elif tab in ('saved', 'progress') %}
       <p>Nothing here yet. Use Save or Contacted on a flat to keep it here.</p>
       <a class="btn light" href="?tab=good">See good matches</a>
@@ -60,6 +109,6 @@
   {% if tab == 'possible' and r.res.tier in tier_titles and (loop.first or loop.previtem.res.tier != r.res.tier) %}
     <h2 class="tier-head tier-{{ r.res.tier }}">{{ tier_titles[r.res.tier][0] }} <span>{{ tier_titles[r.res.tier][1] }}</span></h2>
   {% endif %}
-  {% with show_bucket = tab in ('saved', 'progress') %}{% include "apartments/_card.html" %}{% endwith %}
+  {% with show_bucket = tab in ('saved', 'progress', 'gone') %}{% include "apartments/_card.html" %}{% endwith %}
 {% endfor %}
 {% endblock %}

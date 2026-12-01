@@ -171,3 +171,123 @@ def test_jobs_with_housing(client, app):
     html = client.get("/apartments/with-job").get_data(as_text=True)
     assert "Kitchen helper" in html and "accommodation" in html
     assert "a room or staff housing" in client.get("/apartments/").get_data(as_text=True)
+
+
+# ---------- saved searches, filters, runs ----------
+from modules.apartments import filters as flt, runner, sites
+
+
+def test_facts_beds_pets_kinds():
+    f = extract("Ferienwohnung Zermatt", "Serviced apartment, 3 bedrooms, 6 beds, pets allowed, parking, balcony, lift, CHF 2400.")
+    assert f.kind == "serviced" and f.beds == 6 and f.pets is True and f.parking and f.balcony and f.lift
+    assert extract("Personalzimmer", "Personalzimmer für Mitarbeiter im Hotel, CHF 400").kind == "staff"
+    assert extract("Chalet", "Einfamilienhaus mit Garten, CHF 3200").kind == "house"
+
+
+def test_filters_summary_and_matches():
+    f = flt.from_dict({"kinds": ["flat"], "town": "Zermatt", "radius_km": 20, "people": 2, "rent_max_pp": 900})
+    assert "Flat" in flt.summary(f) and "Zermatt" in flt.summary(f)
+    ok = dict(kind="flat", rent=1600, rooms=2.5, beds=None, flags=[], scam=[], lat=46.02, lon=7.75)
+    assert flt.matches(ok, f, date(2026, 12, 1)) == []
+    assert flt.matches(dict(ok, kind="room"), f, date(2026, 12, 1))          # wrong kind
+    assert flt.matches(dict(ok, rent=2400), f, date(2026, 12, 1))            # 1200 each > 900
+    assert flt.matches(dict(ok, lat=47.4, lon=8.5), f, date(2026, 12, 1))    # Zürich, far from Zermatt
+    # unknown facts stay in
+    assert flt.matches(dict(ok, rent=None), f, date(2026, 12, 1)) == []
+
+
+def _search(conn, **filt):
+    models.init_db(conn)
+    return models.create_search(conn, "S", flt.to_dict(flt.from_dict(filt)))
+
+
+def _item(n, **kw):
+    return dict(title=f"Flat {n}", text=AD + f" Nr {n}", url=f"https://flatfox.ch/en/flat/x/{n}/", **kw)
+
+
+def test_rerun_marks_gone_not_deleted_and_revives(conn):
+    sid = _search(conn)
+    for n in (1, 2, 3):
+        models.save_apartment(conn, **_item(n), search_id=sid)
+    run = models.start_run(conn, sid, "manual")
+    for n in (1, 2, 4):
+        models.save_apartment(conn, **_item(n), search_id=sid)
+    models.finish_run(conn, run, models.run_sources_seen(conn, run))
+    hits = models.search_hits(conn, sid)
+    assert len(hits) == 4                                        # nothing deleted
+    gone = sorted(i for i, h in hits.items() if h["gone_at"])
+    assert len(gone) == 1
+    run2 = models.start_run(conn, sid, "manual")
+    models.save_apartment(conn, **_item(3), search_id=sid)        # reappears
+    models.finish_run(conn, run2, models.run_sources_seen(conn, run2))
+    assert not models.search_hits(conn, sid)[gone[0]]["gone_at"]
+
+
+def test_finish_only_judges_sites_that_sent_something(conn):
+    sid = _search(conn)
+    models.save_apartment(conn, title="Other", text=AD, url="https://homegate.ch/rent/1", search_id=sid)
+    run = models.start_run(conn, sid, "manual")
+    models.save_apartment(conn, **_item(1), search_id=sid)
+    models.finish_run(conn, run, models.run_sources_seen(conn, run))
+    assert not any(h["gone_at"] for h in models.search_hits(conn, sid).values())
+
+
+def test_search_pages_and_flow(client):
+    html = client.get("/apartments/search/new").get_data(as_text=True)
+    assert "New search" in html and "Beds at least" in html
+    r = client.post("/apartments/search/new", data={"name": "Zermatt winter", "kinds": ["flat", "studio"], "people": "2",
+                                                      "rent_max_pp": "900", "town": "Zermatt", "radius_km": "20"},
+                    follow_redirects=True)
+    assert r.status_code == 200 and "Zermatt winter" in r.get_data(as_text=True)
+    import re
+    home = client.get("/apartments/").get_data(as_text=True)
+    sid = int(re.findall(r"/search/(\d+)/rerun", home)[-1])
+    assert "Past searches" in home and "Re-search" in home and "New search" in home
+    assert client.post(f"/apartments/search/{sid}/rerun", follow_redirects=True).status_code == 200
+    assert "Re-search open" in client.get(f"/apartments/?search={sid}").get_data(as_text=True)
+    done = client.post(f"/apartments/search/{sid}/finish", follow_redirects=True).get_data(as_text=True)
+    assert "Re-search finished" in done and "Re-search open" not in done
+    assert client.get(f"/apartments/?search={sid}&tab=gone").status_code == 200
+    assert client.post(f"/apartments/search/{sid}/delete", follow_redirects=True).status_code == 200
+
+
+def test_find_page_says_which_sources_are_manual(client):
+    html = client.get("/apartments/find").get_data(as_text=True)
+    assert "Automatic" in html and "Manual" in html and "none yet" in html
+    assert all(s["mode"] == "manual" for s in sites.modes()["manual"]) and not sites.modes()["auto"]
+
+
+def test_runner_failed_source_does_not_mark_gone(conn):
+    sid = _search(conn)
+    models.save_apartment(conn, **_item(1), search_id=sid)
+
+    class Broken(sites.AutoSource):
+        id, name = "flatfox", "Flatfox"
+
+        def fetch(self, filters):
+            raise RuntimeError("blocked")
+
+    db = conn.execute("PRAGMA database_list").fetchone()[2]
+    runner.reset()
+    runner.start(db, sid, auto=[Broken()])
+    runner.wait()
+    assert not any(h["gone_at"] for h in models.search_hits(conn, sid).values())
+    assert runner.snapshot()["sources"][0]["status"] == "error"
+
+
+def test_runner_working_source_marks_missing_flats_gone(conn):
+    sid = _search(conn)
+    for n in (1, 2):
+        models.save_apartment(conn, **_item(n), search_id=sid)
+
+    class Good(sites.AutoSource):
+        id, name = "flatfox", "Flatfox"
+
+        def fetch(self, filters):
+            return [_item(1)]
+
+    db = conn.execute("PRAGMA database_list").fetchone()[2]
+    runner.reset()
+    runner.start(db, sid, auto=[Good()])
+    runner.wait()
+    assert sum(1 for h in models.search_hits(conn, sid).values() if h["gone_at"]) == 1
