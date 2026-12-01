@@ -86,38 +86,7 @@
   </details>
 
 {% elif tab == 'applications' %}
-  <div class="panel">
-    <h3 style="margin-top:0">Log an application you sent</h3>
-    <form method="post" action="{{ url_for('hidden_jobs.add_application') }}" class="bar" style="margin:0">
-      <select name="employer_id" required>{% for e in employers %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select>
-      <input type="text" name="contact" placeholder="Email or person">
-      <input type="date" name="sent_on" value="{{ today }}">
-      <input type="text" name="notes" placeholder="Role, notes">
-      <button class="btn">Save</button>
-    </form>
-  </div>
-  <table class="list">
-    <tr><th>Employer</th><th>Contact</th><th>Sent</th><th>Follow up</th><th>Reply</th></tr>
-    {% for a in applications %}
-    <tr>
-      <td><b>{{ a.employer }}</b>{% if a.notes %}<br><span class="muted">{{ a.notes }}</span>{% endif %}</td>
-      <td>{{ a.contact }}</td><td>{{ a.sent_on }}</td>
-      <td>{% if a.follow_up_due %}<span class="badge danger">follow up now</span>{% else %}{{ a.follow_up_on }}{% endif %}</td>
-      <td>{% if a.reply %}{{ a.reply }}{% else %}
-        <form method="post" action="{{ url_for('hidden_jobs.reply', app_id=a.id) }}" style="display:flex;gap:4px">
-          <input type="text" name="reply" placeholder="What they said" style="width:140px"><button class="btn small light">Save</button>
-        </form>{% endif %}</td>
-    </tr>
-    {% else %}<tr><td colspan="5" class="muted">No applications logged yet.</td></tr>{% endfor %}
-  </table>
-  <div class="panel" style="margin-top:16px">
-    <h3 style="margin-top:0">Speculative application letter</h3>
-    <p class="muted">Fill in the parts in {braces} and [brackets] before sending. Keep it short; attach your CV.</p>
-    <form method="post" action="{{ url_for('hidden_jobs.letter') }}">
-      <textarea name="letter" rows="14" style="width:100%">{{ letter }}</textarea>
-      <button class="btn">Save template</button>
-    </form>
-  </div>
+  {% include 'hidden_jobs/_applications.html' %}
 
 {% else %}
   {% for s in seasons %}

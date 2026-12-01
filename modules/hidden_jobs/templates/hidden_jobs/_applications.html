@@ -1,0 +1,83 @@
+{# Hidden jobs > Applications: speculative applications and when to follow up. #}
+{% set total = groups | sum(attribute='items', start=[]) | length %}
+
+<form method="post" action="{{ url_for('hidden_jobs.add_application') }}" class="panel app-log" id="log">
+  <h2 class="app-log-title">Log an application you sent</h2>
+  <div class="app-log-fields">
+    <label class="field field-wide"><span>Employer</span>
+      <select name="employer_id" required>
+        {% for i, label in industries %}
+          <optgroup label="{{ label }}">
+          {% for e in employers if e.industry == i %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select></label>
+    <label class="field"><span>Role</span><input type="text" name="notes" placeholder="e.g. Housekeeping"></label>
+    <label class="field"><span>Sent to</span><input type="text" name="contact" placeholder="Email or person"></label>
+    <label class="field field-date"><span>Sent on</span><input type="date" name="sent_on" value="{{ today }}" max="{{ today }}"></label>
+    <button class="btn">Save</button>
+  </div>
+  <p class="app-hint muted">We remind you to follow up 10 days after sending.</p>
+</form>
+
+{% if total %}
+  {% for g in groups if g['items'] %}
+    <h3 class="group-head {{ g.key }}">{{ g.title }} <span class="num">{{ g['items']|length }}</span></h3>
+    {% for a in g['items'] %}
+    <article class="card app {{ g.key }}">
+      <div class="app-main">
+        <h3>{{ a.employer }}</h3>
+        <div class="meta">
+          {% if a.notes %}{{ a.notes }} · {% endif %}sent {{ a.sent_short }}{% if a.contact %} to
+            {% if a.is_email %}<a href="mailto:{{ a.contact }}">{{ a.contact }}</a>{% else %}{{ a.contact }}{% endif %}{% endif %}
+        </div>
+      </div>
+
+      <div class="app-state">
+        {% if g.key == 'due' %}
+          <span class="app-when overdue">{{ a.days_since }} days, no reply</span>
+        {% elif g.key == 'waiting' %}
+          <span class="app-when">Follow up {% if a.follow_in == 1 %}tomorrow{% else %}in {{ a.follow_in }} days{% endif %}
+            <span class="muted">· {{ a.follow_short }}</span></span>
+        {% else %}
+          <span class="phrase reply">{{ a.reply }}</span>
+        {% endif %}
+      </div>
+
+      {% if not a.reply %}
+      <div class="app-actions">
+        {% if g.key == 'due' and a.is_email %}
+          <a class="btn small light" href="mailto:{{ a.contact }}?subject={{ ('Follow-up: my application to ' ~ a.employer)|urlencode }}">Write follow-up</a>
+        {% endif %}
+        <details class="app-reply">
+          <summary class="btn small ghost">They replied…</summary>
+          <form method="post" action="{{ url_for('hidden_jobs.reply', app_id=a.id) }}">
+            <input type="text" name="reply" list="reply-options" placeholder="What they said" required aria-label="What they said">
+            <button class="btn small light">Save</button>
+          </form>
+        </details>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  {% endfor %}
+  <datalist id="reply-options">
+    <option value="Invited to interview"><option value="Invited to trial day">
+    <option value="Not hiring now"><option value="Rejected"><option value="Asked for CV">
+  </datalist>
+{% else %}
+  <div class="empty">
+    <div class="empty-icon" aria-hidden="true">✉</div>
+    <p>No applications yet. Write to an employer from the watch list, then log it above so you know when to follow up.</p>
+    <a class="btn light" href="?tab=watch">Open the watch list</a>
+  </div>
+{% endif %}
+
+<details class="panel app-letter">
+  <summary><b>Letter template</b> <span class="muted">for speculative applications</span></summary>
+  <p class="muted">Fill in the parts in {braces} and [brackets] before sending. Keep it short and attach your CV.</p>
+  <form method="post" action="{{ url_for('hidden_jobs.letter') }}">
+    <textarea name="letter" rows="13">{{ letter }}</textarea>
+    <button class="btn light">Save template</button>
+  </form>
+</details>
