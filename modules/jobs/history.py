@@ -97,28 +97,38 @@ def get_run(conn, run_id: int) -> dict | None:
     return run
 
 
+# (pattern, long explanation, short label for the island)
 _RULES = [
     (r"\b(401|403)\b|forbidden|captcha|cloudflare|access denied",
-     "The site refused the request (bot protection). This often passes by itself; if it keeps failing, use Other sites (bookmark)."),
+     "The site refused the request (bot protection). This often passes by itself; if it keeps failing, use Other sites (bookmark).",
+     "Blocked"),
     (r"\b(404|410)\b|not found",
-     "The page was not found. The site may have changed its address."),
+     "The page was not found. The site may have changed its address.", "Not found"),
     (r"\b(429)\b|too many requests|rate",
-     "Too many requests in a short time. The site asked us to slow down."),
+     "Too many requests in a short time. The site asked us to slow down.", "Too many requests"),
     (r"\b5\d\d\b|server error|bad gateway|unavailable",
-     "The site itself has a problem right now. Try again later."),
+     "The site itself has a problem right now. Try again later.", "Site is down"),
     (r"timeout|timed out",
-     "The site did not answer in time."),
+     "The site did not answer in time.", "Timed out"),
     (r"connection|resolve|network|ssl|certificate|name or service",
-     "Could not reach the site. Check the internet connection."),
+     "Could not reach the site. Check the internet connection.", "Can't connect"),
     (r"json|keyerror|indexerror|typeerror|attributeerror|parse|decode|unexpected",
-     "The page looks different than expected, so the reader no longer understands it. The scraper needs updating."),
+     "The page looks different than expected, so the reader no longer understands it. The scraper needs updating.",
+     "Page changed"),
 ]
 
 
+def _match(raw: str | None) -> tuple[str, str]:
+    for pattern, text, short in _RULES:
+        if re.search(pattern, raw or "", re.I):
+            return text, short
+    return "Something went wrong while reading this site.", "Error"
+
+
 def friendly_error(raw: str | None) -> str:
-    if not raw:
-        return ""
-    for pattern, text in _RULES:
-        if re.search(pattern, raw, re.I):
-            return text
-    return "Something went wrong while reading this site."
+    return _match(raw)[0] if raw else ""
+
+
+def short_error(raw: str | None) -> str:
+    """Two or three words for tight places (the scan island)."""
+    return _match(raw)[1] if raw else ""
