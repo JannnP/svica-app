@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f172a">
   <title>{% block title %}SVICA{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body style="--accent: {{ accent|default('#334155') }}">
-  <nav class="menu">
+<div class="shell">
+  <nav class="menu" aria-label="Main menu">
     <a class="brand" href="/">SVICA</a>
     {% for m in menu_modules %}
       {% if m.soon %}
@@ -15,7 +18,7 @@
           <span class="dot"></span>{{ m.name }} <small>soon</small>
         </span>
       {% elif m.enabled %}
-        <a class="menu-item {% if active == m.id %}active{% endif %}" style="--c: {{ m.colour }}" href="{{ m.url }}">
+        <a class="menu-item {% if active == m.id %}active{% endif %}" style="--c: {{ m.colour }}" href="{{ m.url }}"{% if active == m.id %} aria-current="page"{% endif %}>
           <span class="dot"></span>{{ m.name }}
         </a>
       {% endif %}
@@ -27,6 +30,7 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+</div>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
