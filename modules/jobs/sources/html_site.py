@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 
 from modules.jobs.models import Listing
 from modules.jobs.regions import resolve_place
-from modules.jobs.sources import SearchQuery, Source
+from modules.jobs.sources import SearchQuery, Source, guess_group
 
 CONFIG = Path(__file__).resolve().parent / "sites.json"
 MAX_NEW_ADS_PER_SCAN = 60  # be gentle: at most this many ad pages per site per scan
@@ -68,9 +68,9 @@ class HtmlSite(Source):
         self.cfg = cfg
         self.id = cfg["id"]
         self.name = cfg["name"]
+        self.group = guess_group(cfg)
         self.homepage = cfg["homepage"]
         self.note = cfg.get("note", "")
-        self.group = cfg.get("group", self.group)
         self.min_interval = cfg.get("min_interval", 1.5)
 
     def fetch(self, query: SearchQuery, known_ids: set[str]) -> list[Listing]:

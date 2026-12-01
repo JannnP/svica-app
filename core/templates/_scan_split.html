@@ -1,0 +1,31 @@
+{# Scan split button: main button scans the ticked sites, the arrow opens the site menu. Needs `scan_label`. #}
+{% set menu = scan_menu() %}
+{% set running = scan_island and scan_island.state.state == "running" %}
+<form method="post" action="{{ url_for('jobs.scan') }}" class="split" data-scan>
+  <input type="hidden" name="sel" value="1">
+  <div class="split-bar">
+    <button class="btn split-main" type="submit"{% if running %} disabled{% endif %}>{{ scan_label|default("Scan") }}</button>
+    <button class="btn split-toggle" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="scan-menu-{{ scan_label|default('x')|replace(' ', '-') }}" aria-label="Choose sites to scan"{% if running %} disabled{% endif %}>{{ icon("chevron-down", "s") }}</button>
+  </div>
+  <div class="scan-menu" id="scan-menu-{{ scan_label|default('x')|replace(' ', '-') }}" role="group" aria-label="Sites to scan">
+    {% for g in menu %}
+    <fieldset class="scan-group">
+      <legend>
+        <label class="scan-group-head"><input type="checkbox" class="js-group"> <b>{{ g.title }}</b></label>
+        <span class="scan-group-hint">{{ g.hint }}</span>
+      </legend>
+      {% for s in g.sites %}
+      <label class="scan-site">
+        <input type="checkbox" name="sources" value="{{ s.id }}"{% if s.checked %} checked{% endif %}>
+        <span class="scan-site-name">{{ s.name }}</span>
+        <span class="scan-site-status{{ ' bad' if s.bad }}">{{ s.status }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <div class="scan-menu-foot">
+      <span class="scan-count" aria-live="polite"></span>
+      <button class="btn small" type="submit"{% if running %} disabled{% endif %}>Scan selected</button>
+    </div>
+  </div>
+</form>

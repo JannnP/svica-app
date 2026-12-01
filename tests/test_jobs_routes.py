@@ -242,3 +242,31 @@ def test_view_and_housing_filters_keep_ads_that_do_not_say(client, app):
     housing = client.get("/jobs/?tab=good&housing=1").get_data(as_text=True)
     assert "http://s" in housing and "http://u" not in housing
     assert "Housing offered" in housing
+
+
+def test_scan_menu_groups_and_remembers_selection(client, monkeypatch):
+    from modules.jobs import bg_scan, routes
+
+    bg_scan.reset()
+    gate, sources = _fake_sources()
+    gate.set()
+    monkeypatch.setattr(routes, "all_sources", lambda: sources)
+    page = client.get("/jobs/").data.decode()
+    assert 'class="scan-menu"' in page and 'name="sources" value="fake"' in page and 'name="sources" value="broken"' in page
+    assert "Specific companies" in page                     # sources without a group land in the default group
+
+    # untick Broken site: only Fake runs, and the choice is remembered for the plain Scan button
+    client.post("/jobs/scan", data={"sel": "1", "sources": ["fake"]}, headers={"X-Requested-With": "fetch"})
+    bg_scan.wait()
+    assert [s["id"] for s in bg_scan.snapshot()["sources"]] == ["fake"]
+    client.post("/jobs/scan/dismiss")
+    assert 'value="broken" checked' not in client.get("/jobs/").data.decode()
+    client.post("/jobs/scan", headers={"X-Requested-With": "fetch"})
+    bg_scan.wait()
+    assert [s["id"] for s in bg_scan.snapshot()["sources"]] == ["fake"]
+    client.post("/jobs/scan/dismiss")
+
+    # nothing ticked is refused
+    r = client.post("/jobs/scan", data={"sel": "1"}, headers={"X-Requested-With": "fetch"})
+    assert r.status_code == 400 and "at least one" in r.json["error"]
+    bg_scan.reset()

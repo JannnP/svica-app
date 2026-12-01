@@ -37,8 +37,29 @@ _SHARED = re.compile(r"\bwg\b|wohngemeinschaft|shared (?:flat|apartment|house)|f
 _ROOM = re.compile(r"\bzimmer in\b|wg-?zimmer|room in\b|single room|private room|chambre (?:meubl|[àa] louer|dans)|"
                    r"m[öo]bliertes zimmer|untermiete(?:r)?\b|\bzimmer zu (?:vermieten|vergeben)|room for rent|"
                    r"room available", re.I)
+_STAFF = re.compile(r"personalzimmer|personalunterkunft|personalwohnung|mitarbeiterzimmer|mitarbeiterwohnung|mitarbeiterunterkunft|"
+                    r"staff (?:room|accommodation|housing|apartment|quarters)|logement (?:de |du )?personnel|chambre (?:de |du )?personnel", re.I)
+_SERVICED = re.compile(r"serviced apartment|aparthotel|apartment[- ]hotel|ferienwohnung|holiday (?:apartment|rental|flat|home)|"
+                       r"vacation rental|appartement de vacances|business apartment|boarding house|short[- ]stay apartment|"
+                       r"hotelzimmer|hotel room", re.I)
+_HOUSE = re.compile(r"\b(?:haus|house|villa|chalet|maison|einfamilienhaus|reihenhaus|reiheneinfamilienhaus|bauernhaus|"
+                    r"doppeleinfamilienhaus)\b", re.I)
 _STUDIO = re.compile(r"studio|1[.,]?0?\s*[-\s]?zimmer|1-room", re.I)
 
+_BEDS = re.compile(r"(\d{1,2})\s*[-\s]?\s*(?:betten|beds?\b|lits\b|schlafpl[äa]tze|schlafplatz)", re.I)
+_BEDROOMS = re.compile(r"(\d{1,2})\s*[-\s]?\s*(?:schlafzimmer|bedrooms?|chambres? [àa] coucher)", re.I)
+_PETS_OK = re.compile(r"haustiere?\s*(?:erlaubt|willkommen|gestattet|m[öo]glich|nach (?:absprache|vereinbarung))|pets?\s*(?:allowed|welcome|ok|accepted|possible)|"
+                      r"animaux\s*(?:accept[ée]s?|admis|autoris[ée]s?)", re.I)
+_PETS_NO = re.compile(r"keine haustiere|haustiere (?:nicht|verboten)|haustierverbot|no pets|pets (?:not allowed|are not allowed|forbidden)|"
+                      r"animaux (?:non|interdits|pas)|pas d'animaux|nicht f[üu]r tierhalter", re.I)
+_PARKING = re.compile(r"parkplatz|garage|einstellhalle|tiefgarage|parking|stellplatz|place de parc|car park", re.I)
+_BALCONY = re.compile(r"balkon|balcony|terrasse|terrace|sitzplatz|loggia|balcon", re.I)
+_WASHER = re.compile(r"waschmaschine|waschturm|waschk[üu]che|waschraum|washing machine|washer|lave-linge|buanderie|laundry", re.I)
+_LIFT = re.compile(r"\blift\b|aufzug|ascenseur|elevator|rollstuhl|wheelchair|behindertengerecht|barrierefrei", re.I)
+_TRANSIT = [
+    re.compile(r"(\d{1,2})\s*(?:min|minuten|minutes|')\.?\s*\D{0,25}?(?:zum |zur |to |from |[àa] la |du |de la )?(?:bahnhof|station|haltestelle|gare|\u00f6v|oev|bus|tram)", re.I),
+    re.compile(r"(?:bahnhof|station|haltestelle|gare|\u00f6v|oev|bus|tram)\D{0,25}?(\d{1,2})\s*(?:min|minuten|minutes)", re.I),
+]
 _UNFURN = re.compile(r"unm[öo]bliert|nicht m[öo]bliert|unfurnished|non meubl|not furnished|ohne m[öo]bel", re.I)
 _FURN = re.compile(r"m[öo]bli(?:e)?rt|furnished|meubl[ée]|voll eingerichtet|fully equipped room", re.I)
 _UTIL_IN = re.compile(r"(?:nebenkosten|nk|charges|utilities)\s*(?:inkl|inklusive|included|comprises|comprises|enthalten)|"
@@ -98,7 +119,7 @@ _SCAM = [
                 r"virtual (?:tour|viewing) only|pas de visite", re.I)),
 ]
 
-KINDS = ("flat", "room", "shared", "studio", "other")
+KINDS = ("flat", "studio", "room", "shared", "house", "serviced", "staff", "other")
 
 
 @dataclass
@@ -107,7 +128,14 @@ class Facts:
     rent_kind: str = ""            # "net" | "gross" | "" (not stated)
     rooms: float | None = None
     size: int | None = None
-    kind: str = "flat"             # flat | room | shared | studio | other (not a home)
+    kind: str = "flat"             # flat | studio | room | shared | house | serviced | staff | other (not a home)
+    beds: int | None = None
+    pets: bool | None = None       # True = allowed, False = not allowed, None = not stated
+    parking: bool | None = None
+    balcony: bool | None = None
+    washer: bool | None = None
+    lift: bool | None = None
+    transit_min: int | None = None  # minutes on foot to a station or stop, if the ad says
     furnished: bool | None = None
     utilities_incl: bool | None = None
     lease: str = ""                # "short" | "long" | "" (not stated)
@@ -197,12 +225,37 @@ def extract(title: str, text: str) -> Facts:
         f.kind = "other"
     elif _FOR_SALE.search(whole):
         f.kind = "other"
+    elif _STAFF.search(whole):
+        f.kind = "staff"
+    elif _SERVICED.search(whole):
+        f.kind = "serviced"
     elif _SHARED.search(title) or (_SHARED.search(whole) and _ROOM.search(whole)):
         f.kind = "shared"
     elif _ROOM.search(whole) and not f.rooms:
         f.kind = "room"
+    elif _HOUSE.search(title) and not re.search(r"zimmer in|room in|wohnung im|flat in", title, re.I):
+        f.kind = "house"
     elif _STUDIO.search(title) or (f.rooms == 1):
         f.kind = "studio"
+
+    m = _BEDS.search(whole)
+    if m:
+        f.beds = int(m.group(1))
+    elif (m := _BEDROOMS.search(whole)):
+        f.beds = int(m.group(1)) * 2 if f.kind != "room" else int(m.group(1))
+    if _PETS_NO.search(whole):
+        f.pets = False
+    elif _PETS_OK.search(whole):
+        f.pets = True
+    f.parking = True if _PARKING.search(whole) else None
+    f.balcony = True if _BALCONY.search(whole) else None
+    f.washer = True if _WASHER.search(whole) else None
+    f.lift = True if _LIFT.search(whole) else None
+    for rx in _TRANSIT:
+        m = rx.search(whole)
+        if m and 0 < int(m.group(1)) <= 60:
+            f.transit_min = int(m.group(1))
+            break
 
     if _UNFURN.search(whole):
         f.furnished = False

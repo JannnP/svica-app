@@ -246,15 +246,54 @@ def clear():
 
 @bp.post("/scan")
 def scan():
-    """Start a scan in the background. The page does not wait: the island at the top shows progress."""
+    """Start a scan in the background. The page does not wait: the island at the top shows progress.
+    The scan menu sends `sel=1` and the ticked `sources`; that choice is remembered. A bare POST uses the remembered one."""
     p = prefs()
+    auto = [s for s in all_sources() if s.mode == "auto"]
+    chosen = set(request.form.getlist("sources"))
+    if request.form.get("sel") and chosen:
+        set_setting(M, "scan_skip", [s.id for s in auto if s.id not in chosen])   # new sites stay switched on
+    skip = set(get_setting(M, "scan_skip", []))
+    sources = [s for s in auto if s.id in chosen] if request.form.get("sel") else [s for s in auto if s.id not in skip]
+    fetch = request.headers.get("X-Requested-With") == "fetch"
+    if not sources:
+        if fetch:
+            return jsonify({"started": False, "error": "Choose at least one site to scan.", **bg_scan.snapshot()}), 400
+        flash("Choose at least one site to scan.", "error")
+        return redirect(request.referrer or url_for("jobs.index"))
     query = SearchQuery(keywords=p["keywords"], cantons=sorted(p["cantons"]) if p["cantons"] else [],
                         occupations=jobroom_codes_for(p["families"]) if p["jobroom_occupations"] else [])
-    started = bg_scan.start(current_app.config["DB_PATH"], all_sources(), p["skills"], query, p["families"])
-    if request.headers.get("X-Requested-With") == "fetch":
+    started = bg_scan.start(current_app.config["DB_PATH"], sources, p["skills"], query, p["families"])
+    if fetch:
         return jsonify({"started": started, **bg_scan.snapshot()}), 202 if started else 200
     flash("Scan started. Progress is shown at the top." if started else "A scan is already running.", "info")
     return redirect(request.referrer or url_for("jobs.index"))
+
+
+def scan_menu() -> list[dict]:
+    """Sites for the Scan menu, grouped, with the remembered choice and each site's last result."""
+    from modules.jobs.home import ago
+    from modules.jobs.sources import DEFAULT_GROUP, GROUPS
+
+    conn = get_db()
+    skip = set(get_setting(M, "scan_skip", []))
+    runs = source_runs(conn)
+    titles = {g: (t, d) for g, t, d in GROUPS}
+    out: dict[str, dict] = {g: {"id": g, "title": t, "hint": d, "sites": []} for g, t, d in GROUPS}
+    for src in all_sources():
+        if src.mode != "auto":
+            continue
+        run = runs.get(src.id)
+        if not run:
+            status, bad = "not scanned yet", False
+        elif run["error"]:
+            status, bad = history.short_error(run["error"]), True
+        else:
+            status, bad = f"{run['count']} ad{'s' if run['count'] != 1 else ''} · {ago(run['ran_at'])}", False
+        gid = src.group if src.group in titles else DEFAULT_GROUP
+        out[gid]["sites"].append({"id": src.id, "name": src.name, "checked": src.id not in skip,
+                                  "status": status, "bad": bad})
+    return [g for g in out.values() if g["sites"]]
 
 
 @bp.get("/scan/status")
@@ -273,7 +312,7 @@ def scan_dismiss():
 @bp.app_context_processor
 def inject_scan_island():
     """Every page gets the scan island: it starts from the current state, then app.js keeps it up to date."""
-    return {"scan_island": {"status_url": url_for("jobs.scan_status"), "dismiss_url": url_for("jobs.scan_dismiss"),
+    return {"scan_menu": scan_menu, "scan_island": {"status_url": url_for("jobs.scan_status"), "dismiss_url": url_for("jobs.scan_dismiss"),
                             "jobs_url": url_for("jobs.index"), "runs_url": url_for("jobs.scan_runs"), "state": bg_scan.snapshot()}}
 
 

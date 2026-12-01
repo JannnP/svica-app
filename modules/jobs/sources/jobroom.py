@@ -133,9 +133,9 @@ def parse_item(item: dict) -> Listing | None:
 
 class JobRoom(Source):
     id = "jobroom"
+    group = "portals"
     name = "Job-Room (government)"
     mode = "auto"
-    group = "portal"
     homepage = "https://www.job-room.ch"
     note = "Official Swiss job site (SECO). Includes hotel, cleaning and kitchen jobs that must be reported there."
 

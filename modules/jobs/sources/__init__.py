@@ -23,13 +23,30 @@ class SearchQuery:
     occupations: list[str] = field(default_factory=list)  # Job-Room CH-ISCO-3 groups, e.g. "911" cleaners
 
 
+# Scan menu groups: (id, title, one line). A source says which one it belongs to with `group`.
+GROUPS = [
+    ("portals", "Job portals", "Search many employers at once"),
+    ("agencies", "Temp agencies", "Staffing agencies with many short jobs"),
+    ("companies", "Specific companies", "One employer's own job page"),
+]
+DEFAULT_GROUP = "companies"
+
+
+def guess_group(cfg: dict) -> str:
+    """Group for a site config that has no explicit `group`: agencies say so in their company name."""
+    explicit = cfg.get("group")
+    if explicit:
+        return explicit
+    return "agencies" if "agency" in (cfg.get("company", "") + cfg.get("note", "")).lower() else DEFAULT_GROUP
+
+
 class Source:
     id: str = ""
+    group: str = DEFAULT_GROUP
     name: str = ""
     mode: str = "auto"
     homepage: str = ""
     note: str = ""
-    group: str = "company"  # scan picker: "portal" (job boards), "company" (one employer), "agency" (staffing)
     min_interval: float = 1.0  # seconds between requests to the same site
     live_complete: bool = False  # True if live_ids lists every ad the site has online (a sitemap), not just the newest
 

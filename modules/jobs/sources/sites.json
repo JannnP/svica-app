@@ -1,9 +1,9 @@
 {
-  "_help": "Agency sites read automatically. list_urls = pages that list jobs; link_pattern = regex a job ad link must match; id_pattern = regex whose first group is the ad's id. Set enabled to false to switch a site off.",
+  "_help": "Agency sites read automatically. list_urls = pages that list jobs; link_pattern = regex a job ad link must match; id_pattern = regex whose first group is the ad's id. Set enabled to false to switch a site off. group = where the site is listed in the Scan menu: portals (many employers), agencies (staffing/temp agencies) or companies (one employer).",
   "sites": [
     {
       "id": "proman",
-      "group": "agency",
+      "group": "agencies",
       "name": "PROMAN",
       "company": "PROMAN (staffing agency)",
       "homepage": "https://www.proman-group.ch/",
@@ -19,7 +19,7 @@
     },
     {
       "id": "valjob",
-      "group": "agency",
+      "group": "agencies",
       "name": "ValJob",
       "company": "ValJob (staffing agency)",
       "homepage": "https://www.valjob.ch/liste-des-annonces/",
@@ -38,7 +38,7 @@
   "sitemap_sites": [
     {
       "id": "mcdonalds",
-      "group": "company",
+      "group": "companies",
       "name": "McDonald's Switzerland",
       "company": "McDonald's Switzerland",
       "homepage": "https://jobs.mcdonalds.ch/",
@@ -53,7 +53,7 @@
     },
     {
       "id": "lidl",
-      "group": "company",
+      "group": "companies",
       "name": "Lidl Switzerland",
       "company": "Lidl Schweiz",
       "homepage": "https://team.lidl.ch/de",
@@ -67,7 +67,7 @@
     },
     {
       "id": "coop",
-      "group": "company",
+      "group": "companies",
       "name": "Coop",
       "company": "Coop",
       "homepage": "https://jobs.coop.ch/",
@@ -90,7 +90,7 @@
     },
     {
       "id": "migros",
-      "group": "company",
+      "group": "companies",
       "name": "Migros group (incl. Denner)",
       "company": "Migros",
       "homepage": "https://jobs.migros.ch/",
@@ -104,7 +104,7 @@
     },
     {
       "id": "randstad",
-      "group": "agency",
+      "group": "agencies",
       "name": "Randstad",
       "company": "Randstad (staffing agency)",
       "homepage": "https://www.randstad.ch/jobs/",
@@ -118,7 +118,7 @@
     },
     {
       "id": "manpower",
-      "group": "agency",
+      "group": "agencies",
       "name": "Manpower",
       "company": "Manpower (staffing agency)",
       "homepage": "https://www.manpower.ch/de/jobsuche",
