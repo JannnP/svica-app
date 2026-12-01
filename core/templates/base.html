@@ -73,7 +73,10 @@
 </div>
 {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      {% for cat, msg in messages %}
+        {% if cat == "error" %}<div class="flash error" role="alert"><span>{{ msg }}</span><button type="button" class="flash-close" aria-label="Dismiss message">{{ icon("x", "s") }}</button></div>
+        {% else %}<div class="flash {{ cat }}" role="status" data-autoclose>{{ msg }}</div>{% endif %}
+      {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>

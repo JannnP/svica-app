@@ -291,7 +291,12 @@ h2 { font-size: var(--fs-section); margin: var(--space-5) 0 var(--space-3); }
   --c: var(--info); padding: var(--space-3) var(--space-4); border-radius: var(--r-control); margin-bottom: var(--space-3);
   background: color-mix(in srgb, var(--c) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
 }
-.flash.error { --c: var(--danger); }
+.flash.error { --c: var(--danger); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.flash-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -8px -4px 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.flash-close:hover { background: var(--panel-2); color: var(--text); }
+/* Success/info messages fade out on their own (app.js, 3.5 s; paused on hover/focus): opacity first, then the height collapses */
+.flash.is-leaving { transition: opacity 250ms var(--ease), height 250ms var(--ease) 150ms, margin 250ms var(--ease) 150ms, padding 250ms var(--ease) 150ms, border-width 250ms var(--ease) 150ms; opacity: 0; height: 0 !important; margin-block: 0; padding-block: 0; border-width: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .flash.is-leaving { transition: opacity 250ms linear; height: auto !important; } .flash.is-gone { display: none; } }
 .flash.success { --c: var(--good); font-weight: 600; }
 .flash.success { --ico: var(--i-check); }
 .flash.success::before { margin-right: var(--space-2); vertical-align: -.15em; }

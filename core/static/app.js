@@ -233,3 +233,22 @@ document.addEventListener("toggle", (e) => {
     row.addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd); upd();
   });
 })();
+
+// Flash messages: success/info fade out after 3.5 s (paused while hovered or focused); errors stay until dismissed.
+(function () {
+  document.querySelectorAll(".flash-close").forEach((b) => b.addEventListener("click", () => b.closest(".flash").remove()));
+  document.querySelectorAll(".flash[data-autoclose]").forEach((el) => {
+    let timer = null;
+    const leave = () => {
+      el.style.height = el.offsetHeight + "px";      // fixed start height so it can collapse smoothly
+      void el.offsetHeight;
+      el.classList.add("is-leaving");
+      setTimeout(() => { el.classList.add("is-gone"); el.remove(); }, 450);
+    };
+    const start = () => { clearTimeout(timer); timer = setTimeout(leave, 3500); };
+    const stop = () => clearTimeout(timer);
+    el.addEventListener("mouseenter", stop); el.addEventListener("mouseleave", start);
+    el.addEventListener("focusin", stop); el.addEventListener("focusout", start);
+    start();
+  });
+})();
