@@ -118,7 +118,7 @@ def test_full_text_budget_is_shared_between_searches(monkeypatch):
     monkeypatch.setattr(jr, "MAX_DETAILS_PER_SCAN", 4)
     monkeypatch.setattr(src, "post", lambda url, **kw: _Resp(answers.pop(0)))
     monkeypatch.setattr(src, "get", lambda url, **kw: _Resp(None))
-    out = src.fetch(SearchQuery(keywords=[], occupations=["911", "933"]), set())
+    out = src.fetch(SearchQuery(keywords=[], occupations=["911", "933"]), {"older"})
     assert [l.source_id for l in out] == ["a0", "b0", "a1", "b1"]
 
 

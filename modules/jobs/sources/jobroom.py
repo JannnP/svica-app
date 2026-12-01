@@ -23,7 +23,7 @@ DETAIL = BASE + "/jobadservice/api/jobAdvertisements/{id}"
 AD_URL = BASE + "/job-search/{id}"
 PAGE_SIZE = 100
 MAX_DETAILS_PER_SCAN = 100  # full-text requests per scan; the rest come in the next scan
-FIRST_SCAN_DETAILS = 200    # the first scan has everything from the last 30 days to read
+FIRST_SCAN_FACTOR = 2       # the first scan has 30 days of ads to read: twice the full-text budget
 
 
 def _clean(text: str | None) -> str:
@@ -181,7 +181,7 @@ class JobRoom(Source):
         for i in range(max((len(x) for x in per_search), default=0)):
             order += [x[i] for x in per_search if i < len(x)]
         out = []
-        limit = MAX_DETAILS_PER_SCAN if known_ids else FIRST_SCAN_DETAILS
+        limit = MAX_DETAILS_PER_SCAN * (1 if known_ids else FIRST_SCAN_FACTOR)
         for lst in order[:min(limit, query.max_per_source)]:
             try:
                 full = parse_item(self.get(DETAIL.format(id=lst.source_id), headers={"Accept": "application/json"}).json())
