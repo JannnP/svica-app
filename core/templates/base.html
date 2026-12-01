@@ -7,6 +7,21 @@
   <meta name="theme-color" content="#0f172a">
   <title>{% block title %}SVICA{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    /* Page transitions: tell the browser which way we moved (deeper / back / sibling / tab). Must run before first paint. */
+    addEventListener("pagereveal", (e) => {
+      try {
+        const vt = e.viewTransition, a = window.navigation && navigation.activation;
+        if (!vt || !a || !a.from || a.navigationType === "reload") return;
+        const f = new URL(a.from.url), t = new URL(a.entry.url);
+        const fs = f.pathname.split("/").filter(Boolean), ts = t.pathname.split("/").filter(Boolean);
+        let kind = "sibling";
+        if (f.pathname === t.pathname) kind = "tab";
+        else if (fs[0] === ts[0]) kind = ts.length > fs.length ? "deeper" : ts.length < fs.length ? "back" : "sibling";
+        vt.types.add(kind);
+      } catch (_) { /* no transition types: plain crossfade */ }
+    });
+  </script>
 </head>
 <body style="--accent: {{ accent|default('#334155') }}">
 <div class="shell">
@@ -33,15 +48,28 @@
 <div class="island" id="scan-island" role="group" aria-label="Job scan" hidden
      data-status-url="{{ scan_island.status_url }}" data-dismiss-url="{{ scan_island.dismiss_url }}"
      data-jobs-url="{{ scan_island.jobs_url }}" data-runs-url="{{ scan_island.runs_url }}" data-state='{{ scan_island.state|tojson }}'>
-  <div class="island-text">
-    <b class="island-title" role="status"></b>
-    <span class="island-sub"></span>
+  <div class="island-head">
+    <div class="island-text">
+      <b class="island-title" role="status"></b>
+      <span class="island-sub"></span>
+    </div>
+    <span class="island-spin" aria-hidden="true">{{ icon("loader-circle", "s", cls="spin") }}</span>
+    <button type="button" class="island-toggle" aria-expanded="false" aria-controls="island-sites" aria-label="Show sites">
+      {{ icon("chevron-down", "s") }}
+    </button>
+    <button type="button" class="island-close" aria-label="Dismiss scan result" hidden>
+      {{ icon("x", "s") }}
+    </button>
+    <div class="island-bar" aria-hidden="true"><span></span></div>
   </div>
-  <span class="island-spin" aria-hidden="true"></span>
-  <button type="button" class="island-close" aria-label="Dismiss scan result" hidden>
-    {{ icon("x", "s") }}
-  </button>
-  <div class="island-bar" aria-hidden="true"><span></span></div>
+  <div class="island-drop" aria-hidden="true">
+    <div class="island-drop-inner"><ul class="island-sites" id="island-sites"></ul></div>
+  </div>
+  <template id="island-icons">
+    <span data-icon="done">{{ icon("check", "s") }}</span>
+    <span data-icon="error">{{ icon("x", "s") }}</span>
+    <span data-icon="running">{{ icon("loader-circle", "s", cls="spin") }}</span>
+  </template>
 </div>
 {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}

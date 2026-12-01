@@ -123,6 +123,7 @@ def test_scan_runs_in_background_and_reports_progress(client, monkeypatch):
     assert st["state"] == "finished" and st["done"] == 2 and st["new"] == 1
     assert st["broken"] == ["Broken site"]
     assert [s["status"] for s in st["sources"]] == ["done", "error"]
+    assert st["sources"][0]["new"] == 1 and st["sources"][1]["reason"]   # per-site detail for the island list
 
     # the result stays until dismissed, then the island is gone
     assert client.get("/jobs/scan/status").json["state"] == "finished"
