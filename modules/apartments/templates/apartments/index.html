@@ -18,7 +18,7 @@
 {% if housing %}
 <a class="panel apt-housing" href="{{ url_for('apartments.with_job') }}">
   {{ icon("briefcase-business") }}
-  <span><b>{{ housing }} job{{ 's' if housing != 1 }}</b> mention a room or staff housing. The easiest way to get a roof.</span>
+  <span><b>{{ housing }} job{{ 's' if housing != 1 }}</b> in SVICA {{ 'mentions' if housing == 1 else 'mention' }} a room or staff housing. The easiest way to get a roof.</span>
   {{ icon("chevron-right") }}
 </a>
 {% endif %}

@@ -34,3 +34,11 @@ GROUP_TITLES = {"main": "Flats", "rooms": "Rooms and shared flats", "short": "Sh
 
 def site_url(site: dict, place: str = "") -> str:
     return site["url"].format(loc=quote_plus(place)) if "{loc}" in site["url"] else site["url"]
+
+
+def name_for(source: str) -> str:
+    """Display name for a stored source ('flatfox' -> 'Flatfox'); other hosts are shown as they are."""
+    for s in SITES:
+        if s["id"] == source or s["id"].startswith(source) or source.startswith(s["id"]):
+            return s["name"]
+    return "Added by hand" if source == "manual" else source

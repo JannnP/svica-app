@@ -47,7 +47,7 @@ ZERMATT = [{"label": "Luka", "lat": 46.02, "lon": 7.75}]
 
 def test_season_prefers_furnished_short_and_near():
     r = assess(apt(furnished=True, lease="short", utilities_incl=True), Settings("season"), ZERMATT)
-    assert r.bucket == "good" and r.score >= 90
+    assert r.bucket == "good" and r.score >= 80
     plain = assess(apt(), Settings("season"), ZERMATT)
     assert plain.score < r.score
 
@@ -127,7 +127,7 @@ def test_add_form_then_listed_with_score(client):
     client.post("/apartments/filters", data={"profile": "season", "targets_raw": "Luka, Zermatt", "people": "1"})
     r = client.post("/apartments/add", data={"title": "Zermatt flat", "text": AD, "location": "Zermatt"}, follow_redirects=True)
     html = r.get_data(as_text=True)
-    assert "Zermatt flat" in html and "CHF 1’850" in html and "0 km to Luka" in html and "Furnished" in html
+    assert "Zermatt flat" in html and "CHF 1’850" in html and "under 1 km to Luka" in html and "Furnished" in html
 
 
 def test_add_needs_title_or_text(client):
@@ -170,4 +170,4 @@ def test_jobs_with_housing(client, app):
     assert client.post("/jobs/import", json=payload).status_code == 201
     html = client.get("/apartments/with-job").get_data(as_text=True)
     assert "Kitchen helper" in html and "accommodation" in html
-    assert "mention a room" in client.get("/apartments/").get_data(as_text=True)
+    assert "a room or staff housing" in client.get("/apartments/").get_data(as_text=True)

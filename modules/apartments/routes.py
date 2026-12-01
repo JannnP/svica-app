@@ -58,9 +58,13 @@ def scored_rows(conn, key: str | None = None):
         res = assess(r, s, use)
         r["res"] = res
         r["kind_label"] = KIND_LABELS.get(r["kind"], "Flat")
-        r["top"], r["more"] = res.reasons[:3], res.reasons[3:]
+        # what speaks against first, then the rest; the distance is already on its own line
+        ordered = sorted(res.reasons, key=lambda x: (x.group == "distance", {"problem": 0, "cap": 1}.get(x.effect, 2)))
+        r["top"], r["more"] = ordered[:3], ordered[3:]
+        r["site"] = sites.name_for(r["source"])
     order = {"good": 0, "likely": 1, "maybe": 2, "long_shot": 3, "": 4}
-    rows.sort(key=lambda r: (order.get(r["res"].tier, 4), -r["res"].score, -r["id"]))
+    # best fit first; among equal scores the cheaper one (per person) comes first
+    rows.sort(key=lambda r: (order.get(r["res"].tier, 4), -r["res"].score, r["res"].per_person or 10**6, -r["id"]))
     return rows, all_t, p
 
 

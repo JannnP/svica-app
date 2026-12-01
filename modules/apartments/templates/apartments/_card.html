@@ -36,7 +36,7 @@
     </div>
     {% if res.distances %}
       <div class="apt-dist">
-        {% for name, km in res.distances[:3] %}<span>{{ icon("clock", "s") }}{{ km }} km to {{ name }}</span>{% endfor %}
+        {% for name, km in res.distances[:3] %}<span>{{ icon("clock", "s") }}{% if km < 1 %}under 1 km to {{ name }}{% else %}{{ km }} km to {{ name }}{% endif %}</span>{% endfor %}
       </div>
     {% endif %}
 
@@ -61,7 +61,7 @@
           <button class="btn small light">Save note</button>
         </form>
       </details>
-      <span>{{ r.source }}{% if r.who %} · {{ r.who }}{% endif %}{% if r.note %} · {{ r.note }}{% endif %}</span>
+      <span>{{ r.site }}{% if r.who %} · {{ r.who }}{% endif %}{% if r.note %} · {{ r.note }}{% endif %}</span>
     </div>
   </div>
 

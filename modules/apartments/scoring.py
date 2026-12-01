@@ -26,6 +26,7 @@ class Reason:
     effect: str      # "ok" | "problem" | "cap"
     text: str
     points: int = 0
+    group: str = ""   # "distance" reasons are shown last on the card (the distance line already shows them)
 
 
 @dataclass
@@ -73,10 +74,10 @@ def assess(apt: dict, s: Settings, targets: list[dict], today: date | None = Non
     score = 50
     hide: list[str] = []
 
-    def add(effect: str, text: str, pts: int) -> None:
+    def add(effect: str, text: str, pts: int, group: str = "") -> None:
         nonlocal score
         score += pts
-        r.reasons.append(Reason(effect, text, pts))
+        r.reasons.append(Reason(effect, text, pts, group))
 
     # ---- Hide: the ad itself rules you out (or is not a home) ----
     if kind == "other":
@@ -107,11 +108,11 @@ def assess(apt: dict, s: Settings, targets: list[dict], today: date | None = Non
                 if d > HIDE_KM:
                     hide.append(f"{round(d)} km from {ds[0][0]}")
                 elif d <= 10:
-                    add("ok", f"{round(d)} km from {ds[0][0]}", 15)
+                    add("ok", f"{round(d)} km from {ds[0][0]}" if d >= 1 else f"In {ds[0][0]}", 12, "distance")
                 elif d <= 25:
-                    add("ok", f"{round(d)} km from {ds[0][0]}", 8)
+                    add("ok", f"{round(d)} km from {ds[0][0]}", 6, "distance")
                 else:
-                    add("problem", f"{round(d)} km from {ds[0][0]}", -15)
+                    add("problem", f"{round(d)} km from {ds[0][0]}", -15, "distance")
             else:
                 r.unknown.append("place")
 
@@ -122,11 +123,11 @@ def assess(apt: dict, s: Settings, targets: list[dict], today: date | None = Non
         if s.income and pp:
             ratio = pp / s.income
             if ratio <= 0.30:
-                add("ok", f"Rent is {round(ratio * 100)}% of your income", 10)
+                add("ok", f"Rent is {round(ratio * 100)}% of your income", 5)
             elif ratio > 0.40:
                 add("problem", f"Rent is {round(ratio * 100)}% of your income", -15)
         if apt.get("utilities_incl") is True:
-            add("ok", "Utilities included", 10)
+            add("ok", "Utilities included", 5)
         elif apt.get("utilities_incl") is False:
             r.reasons.append(Reason("cap", "Utilities extra", 0))
 
@@ -134,15 +135,15 @@ def assess(apt: dict, s: Settings, targets: list[dict], today: date | None = Non
     furnished, lease, mm = apt.get("furnished"), apt.get("lease") or "", apt.get("min_months")
     if s.profile == "season":
         if furnished is True:
-            add("ok", "Furnished", 20)
+            add("ok", "Furnished", 12)
         elif furnished is False and kind in ("flat", "studio"):
             add("problem", "Unfurnished", -10)
         if lease == "short":
-            add("ok", "Short or flexible lease", 15)
+            add("ok", "Short or flexible lease", 8)
         if mm and mm >= 12:
             add("problem", f"Minimum rental {mm} months", -15)
         if kind in ("room", "shared"):
-            add("ok", "A room: cheaper and flexible", 10)
+            add("ok", "A room: cheaper and flexible", 4)
     else:
         if lease == "long":
             add("ok", "Open-ended lease", 10)
@@ -159,7 +160,7 @@ def assess(apt: dict, s: Settings, targets: list[dict], today: date | None = Non
         gap = 0 if avail == "now" else _days_between(avail, s.start)
         if gap is not None:
             if gap <= 14:
-                add("ok", "Free when the job starts" if avail != "now" else "Free now", 10)
+                add("ok", "Free when the job starts" if avail != "now" else "Free now", 5)
             elif gap > 30:
                 add("problem", "Free more than a month after the job starts", -10)
 
@@ -171,7 +172,7 @@ def assess(apt: dict, s: Settings, targets: list[dict], today: date | None = Non
     if "income_proof" in flags:
         r.reasons.append(Reason("cap", "Asks for proof of income", 0))
     if "english" in flags:
-        add("ok", "English is fine", 10 if kind in ("room", "shared") else 5)
+        add("ok", "English is fine", 5 if kind in ("room", "shared") else 3)
     if apt.get("text_len") is not None and apt["text_len"] < 200:
         add("problem", "Very short ad", -10)
 

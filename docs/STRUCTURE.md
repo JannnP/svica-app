@@ -37,6 +37,10 @@ The one question every screen helps answer: **"Which jobs should I apply to toda
 | 6 | Hidden jobs: watch list | `/hidden-jobs/?tab=watch\|hotel\|resort\|logistics\|farm\|cleaning\|agency` | Employers to contact directly | Employer, place + region, career page link, "changed since last check" | Social-page bookkeeping, add-employer form (collapsed) |
 | 7 | Hidden jobs: applications | `/hidden-jobs/?tab=applications` | Track speculative applications | Who, when sent, **follow-up due**, reply | Letter template (collapsed, used once) |
 | 8 | Hidden jobs: season calendar | `/hidden-jobs/?tab=season` | When resorts hire | Which season is hiring **now** | Past seasons |
-| 9 | Apartments | (soon) | Not built | | |
+| 9 | Apartments | `/apartments/?tab=good\|possible\|hidden\|saved\|progress` | Pick a flat or room near the job | Score (fit for a newcomer), rent + rent each, place, distance to the job town, scam warning, deciding reasons, Save / Contacted / Viewing / Applied | Source, notes, every reason (in "Why") |
+| 9b | Apartments: add, find, filters, jobs with a room | `/apartments/add`, `/find`, `/filters`, `/with-job` | Paste an ad, open housing sites + bookmark, set profile / budget / work towns, jobs whose ad offers a room | | |
+
+Apartments scoring lives in `modules/apartments/scoring.py` (hide rules, score from 50, tiers); facts are read from the ad text in `facts.py`.
+It is computed when the page is shown, so changing Filters re-scores everything at once. No site is read automatically yet: ads come from Add flat or the Send flat to SVICA bookmark.
 
 Pages 5 and 8 are small; they can ride along with the thread for page 2 and page 6/7.
