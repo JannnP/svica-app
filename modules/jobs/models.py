@@ -22,6 +22,7 @@ class Listing:
     language: Optional[str] = None
     lat: Optional[float] = None
     lon: Optional[float] = None
+    expires: Optional[str] = None   # when the ad stops being online (Job-Room endDate, JSON-LD validThrough)
 
 
 @dataclass
@@ -105,7 +106,8 @@ def init_db(conn: sqlite3.Connection) -> None:
     # columns added after the first version: old databases get them here
     have = {r[1] for r in conn.execute("PRAGMA table_info(listings)")}
     for col, decl in (("likelihood", "INTEGER NOT NULL DEFAULT 0"), ("tier", "TEXT NOT NULL DEFAULT ''"),
-                      ("notes", "TEXT NOT NULL DEFAULT '[]'")):
+                      ("notes", "TEXT NOT NULL DEFAULT '[]'"), ("expires", "TEXT"), ("closed_at", "TEXT"),
+                      ("missed", "INTEGER NOT NULL DEFAULT 0")):
         if col not in have:
             conn.execute(f"ALTER TABLE listings ADD COLUMN {col} {decl}")
     conn.commit()
@@ -135,20 +137,21 @@ def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResu
         """
         INSERT INTO listings (source, source_id, title, company, location, canton, lat, lon, text, url,
                               posted, bucket, confidence, ad_language, reasons, scam_flags,
-                              likelihood, tier, notes, is_new, first_seen, last_seen)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)
+                              likelihood, tier, notes, is_new, first_seen, last_seen, expires)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)
         ON CONFLICT (source, source_id) DO UPDATE SET
             title=excluded.title, company=excluded.company, location=excluded.location,
             canton=excluded.canton, lat=excluded.lat, lon=excluded.lon, text=excluded.text,
             url=excluded.url, posted=excluded.posted, bucket=excluded.bucket,
             confidence=excluded.confidence, ad_language=excluded.ad_language,
             reasons=excluded.reasons, scam_flags=excluded.scam_flags, likelihood=excluded.likelihood,
-            tier=excluded.tier, notes=excluded.notes, last_seen=excluded.last_seen
+            tier=excluded.tier, notes=excluded.notes, last_seen=excluded.last_seen,
+            expires=COALESCE(excluded.expires, listings.expires)
         """,
         (listing.source, listing.source_id, listing.title, listing.company, listing.location,
          listing.canton, listing.lat, listing.lon, listing.text, listing.url, listing.posted,
          result.bucket, result.confidence, result.ad_language, reasons, flags,
-         result.likelihood, result.tier, notes, now, now),
+         result.likelihood, result.tier, notes, now, now, listing.expires),
     )
     if commit:
         conn.commit()
@@ -160,7 +163,7 @@ def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResu
 
 def list_listings(conn: sqlite3.Connection, buckets: set[str] | None = None,
                   cantons: set[str] | None = None, status: str | None = None,
-                  include_not_for_me: bool = False) -> list[dict]:
+                  include_not_for_me: bool = False, include_closed: bool = False) -> list[dict]:
     """Return listings as dicts. cantons=None means all of Switzerland.
     Listings with an unknown canton are always kept, so nothing silently disappears."""
     sql = "SELECT * FROM listings WHERE 1=1"
@@ -171,6 +174,8 @@ def list_listings(conn: sqlite3.Connection, buckets: set[str] | None = None,
     if cantons is not None:
         sql += f" AND (canton IS NULL OR canton IN ({','.join('?' * len(cantons)) or 'NULL'}))"
         args += sorted(cantons)
+    if not include_closed:  # ads that went offline stay only when you saved or applied to them
+        sql += " AND (closed_at IS NULL OR status IN ('saved', 'applied'))"
     if status:
         sql += " AND status = ?"
         args.append(status)
@@ -201,6 +206,44 @@ def set_status(conn: sqlite3.Connection, listing_id: int, status: str | None) ->
         raise ValueError(f"unknown status {status!r}")
     conn.execute("UPDATE listings SET status = ? WHERE id = ?", (status, listing_id))
     conn.commit()
+
+
+CLOSE_AFTER_MISSES = 2   # scans in a row a complete source must not list an ad before it counts as closed
+MIN_LIVE_SHARE = 0.5     # a list far shorter than what we hold means the site broke, not that ads closed
+
+
+def refresh_live(conn: sqlite3.Connection, source: str, live_ids: set[str], complete: bool) -> dict:
+    """Apply what a source said is online right now. Ads it lists get a fresh last_seen and come back if they were
+    closed. If the list is complete (a sitemap), ads missing from it twice in a row are marked closed; a list much
+    shorter than what we hold is ignored (the site changed, the ads did not all close)."""
+    now = _now()
+    stored = {r["source_id"]: r for r in conn.execute(
+        "SELECT source_id, closed_at, missed FROM listings WHERE source=?", (source,))}
+    present = [i for i in live_ids if i in stored]
+    for i in range(0, len(present), 500):
+        chunk = present[i:i + 500]
+        conn.execute(f"UPDATE listings SET last_seen=?, missed=0, closed_at=NULL WHERE source=? AND source_id IN ({','.join('?' * len(chunk))})",
+                     (now, source, *chunk))
+    closed = 0
+    open_ids = [i for i, r in stored.items() if r["closed_at"] is None]
+    if complete and open_ids and len(live_ids) >= MIN_LIVE_SHARE * len(open_ids):
+        gone = [i for i in open_ids if i not in live_ids]
+        for i in range(0, len(gone), 500):
+            chunk = gone[i:i + 500]
+            conn.execute(f"UPDATE listings SET missed=missed+1 WHERE source=? AND source_id IN ({','.join('?' * len(chunk))})", (source, *chunk))
+        closed += conn.execute("UPDATE listings SET closed_at=? WHERE source=? AND closed_at IS NULL AND missed>=?",
+                               (now, source, CLOSE_AFTER_MISSES)).rowcount
+    conn.commit()
+    return {"seen": len(present), "closed": closed}
+
+
+def close_expired(conn: sqlite3.Connection) -> int:
+    """Mark ads whose own end date has passed (Job-Room endDate, JSON-LD validThrough) as closed."""
+    today = datetime.now().date().isoformat()
+    n = conn.execute("UPDATE listings SET closed_at=? WHERE closed_at IS NULL AND expires IS NOT NULL AND substr(expires,1,10) < ?",
+                     (_now(), today)).rowcount
+    conn.commit()
+    return n
 
 
 def mark_all_seen(conn: sqlite3.Connection) -> None:

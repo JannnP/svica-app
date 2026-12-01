@@ -30,9 +30,11 @@ class Source:
     homepage: str = ""
     note: str = ""
     min_interval: float = 1.0  # seconds between requests to the same site
+    live_complete: bool = False  # True if live_ids lists every ad the site has online (a sitemap), not just the newest
 
     def __init__(self) -> None:
         self._last = 0.0
+        self.live_ids: set[str] | None = None  # set by fetch(): ids online now, known ones included
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "en,de;q=0.8,fr;q=0.6"})
 

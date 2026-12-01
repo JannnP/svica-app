@@ -236,7 +236,8 @@ def listing_from_posting(posting: dict, url: str, source_id: str, cfg: dict) -> 
     canton = place_canton(location, addr.get("addressRegion") or "")
     return Listing(source=cfg["id"], source_id=source_id, title=title, company=company, location=location,
                    canton=canton, text="\n\n".join(p for p in parts if p)[:20000],
-                   url=url, posted=iso_date(_str(posting.get("datePosted"))), lat=lat, lon=lon)
+                   url=url, posted=iso_date(_str(posting.get("datePosted"))), lat=lat, lon=lon,
+                   expires=iso_date(_str(posting.get("validThrough"))))
 
 
 def iso_date(value: str) -> str | None:
@@ -332,6 +333,7 @@ def short_ad_language(soup: BeautifulSoup, lst: Listing) -> str | None:
 
 class SitemapSite(Source):
     mode = "auto"
+    live_complete = True   # the sitemap lists every ad that is online
 
     def __init__(self, cfg: dict) -> None:
         super().__init__()
@@ -409,7 +411,9 @@ class SitemapSite(Source):
         """New ads worth reading, best first: [(url, ad id, guessed title)]. Skilled titles are left out."""
         id_re = re.compile(self.cfg["id_pattern"])
         picked: dict[str, tuple[int, str, str, str]] = {}
-        for url, mod in self.ad_addresses():
+        addresses = self.ad_addresses()
+        self.live_ids = {m.group(1) for url, _ in addresses if (m := id_re.search(url))}
+        for url, mod in addresses:
             m = id_re.search(url)
             if not m or m.group(1) in known_ids or m.group(1) in picked:
                 continue

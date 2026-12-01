@@ -108,7 +108,7 @@ def parse_item(item: dict) -> Listing | None:
     return Listing(
         source="jobroom", source_id=str(ad_id), title=title or "(no title)", company=company,
         location=city, canton=loc.get("cantonCode"), text=text, url=AD_URL.format(id=ad_id),
-        posted=pub, lat=lat, lon=lon,
+        posted=pub, lat=lat, lon=lon, expires=(ad.get("publication") or {}).get("endDate"),
     )
 
 
@@ -121,6 +121,7 @@ class JobRoom(Source):
 
     def fetch(self, query: SearchQuery, known_ids: set[str]) -> list[Listing]:
         seen: set[str] = set()
+        self.live_ids = set()  # every ad the searches listed, known ones too (not complete: newest 100 per search)
         per_search: list[list[Listing]] = []
         searches: list[tuple[list[str], list[dict]]] = []
         # Job-Room only serves the first PAGE_SIZE results of a search (page 1 answers 412), so each
@@ -144,6 +145,8 @@ class JobRoom(Source):
             new = []
             for item in items:
                 lst = parse_item(item)
+                if lst:
+                    self.live_ids.add(lst.source_id)
                 if lst and lst.source_id not in seen and lst.source_id not in known_ids:
                     seen.add(lst.source_id)
                     new.append(lst)

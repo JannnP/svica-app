@@ -61,6 +61,7 @@ def parse_ad(html: str, url: str, source_id: str, cfg: dict) -> Listing:
 
 class HtmlSite(Source):
     mode = "auto"
+    live_complete = True   # the list page shows every ad that is online
 
     def __init__(self, cfg: dict) -> None:
         super().__init__()
@@ -80,6 +81,7 @@ class HtmlSite(Source):
             links += harvest_links(r.text, start, cfg["link_pattern"])
         if not links:
             raise RuntimeError("No job links found on the list page; the site layout may have changed.")
+        self.live_ids = {m.group(1) for url, _ in links if (m := id_re.search(url))}
         out = []
         for url, _text in links:
             m = id_re.search(url)
