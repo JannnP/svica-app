@@ -1,24 +1,148 @@
 {% extends "base.html" %}
 {% block title %}Other sites · Jobs · SVICA{% endblock %}
+{% macro site_row(item, seasonal=False) %}
+  {% set s = item.site %}
+  <li class="site-row" data-site="{{ s.id }}">
+    <div class="site-info">
+      <h3>{{ s.name }}
+        {% if seasonal and item.hiring_now %}<span class="badge good">Hiring now</span>{% endif %}
+      </h3>
+      <p class="meta">{{ s.why }}</p>
+      <p class="site-when">
+        {% if seasonal and not item.hiring_now %}<span>Hires {{ s.hiring_text }}</span>{% endif %}
+        {% if not s.has_search %}<span>No search link: browse the site</span>{% endif %}
+        <span class="js-opened" hidden></span>
+      </p>
+    </div>
+    {% if s.has_search %}
+      {% set first = item.urls[words[0] ~ '|' ~ (places[0] if places else '')] %}
+      <a class="btn small light site-open" href="{{ first }}" target="_blank" rel="noopener"
+         data-urls='{{ item.urls|tojson }}' data-site="{{ s.id }}">
+        <span>Search <strong class="js-word">{{ words[0] }}</strong></span><span aria-hidden="true">↗</span></a>
+    {% else %}
+      <a class="btn small light site-open" href="{{ s.url_template }}" target="_blank" rel="noopener" data-site="{{ s.id }}">
+        <span>Open site</span><span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </li>
+{% endmacro %}
 {% block content %}
-<h1>jobs.ch, jobup.ch and more</h1>
-<p class="lead">These sites do not allow bots, so you browse them and the app does the reading.</p>
-<div class="panel">
-  <h3 style="margin-top:0">One-time setup: the "Send to SVICA" button</h3>
-  <ol>
-    <li>Show your browser's bookmarks bar (Ctrl+Shift+B in Chrome and Edge).</li>
-    <li>Drag this button onto the bar: <a class="btn" href="{{ bookmarklet }}" onclick="alert('Drag me to your bookmarks bar instead of clicking.');return false;">Send to SVICA</a></li>
-    <li>On a results page or a single ad on any site below, click it. A new tab shows how each ad scored. On a results page it scores the short previews; open an ad and click again for the full check.</li>
+<h1>Other sites</h1>
+<p class="lead">jobs.ch, Adecco and the sites below block apps like SVICA. Open a search here, then click
+  <b>Send to SVICA</b> in your bookmarks bar: the ads are scored and added to your Jobs list.</p>
+
+<details class="panel setup" id="setup" open>
+  <summary>
+    <span class="setup-todo">Set up the Send to SVICA button <span class="badge status">One time</span></span>
+    <span class="setup-done">✓ Send to SVICA button is set up <span class="muted">· show steps</span></span>
+  </summary>
+  <ol class="steps">
+    <li>Show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> in Chrome and Edge.</li>
+    <li>Drag this button onto the bar:
+      <a class="btn" id="bookmarklet" href="{{ bookmarklet }}">Send to SVICA</a>
+      <span class="drag-hint" id="drag-hint" role="status" hidden>Drag it to the bar, don't click it.</span></li>
+    <li>On a results page or an ad, click it. A new tab shows the scores. A results page gets a quick check;
+      open an ad and click again for the full one.</li>
   </ol>
-  <p class="muted">The app must be running (start.bat) when you click it.</p>
-</div>
-{% for s, urls in sites %}
-  <div class="panel">
-    <h3 style="margin:0">{{ s.name }}</h3>
-    <p class="muted" style="margin:4px 0 8px">{{ s.note }}</p>
-    <div class="bar" style="margin:0">
-      {% for label, url in urls %}<a class="btn small light" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}
+  <div class="setup-foot">
+    <span class="muted">SVICA must be running (start.bat) when you click it.</span>
+    <button type="button" class="btn ghost small" id="setup-ok">Done, hide this</button>
+  </div>
+</details>
+
+<div class="panel search-pick">
+  <div class="pick-row" role="radiogroup" aria-label="Search for">
+    <span class="pick-label">Search for</span>
+    <div class="chips">
+      {% for w in words %}
+        <label class="chip"><input type="radio" name="word" value="{{ w }}" {% if loop.first %}checked{% endif %}>{{ w }}</label>
+      {% endfor %}
+    </div>
+    <a class="btn ghost small" href="{{ url_for('jobs.filters') }}">Edit words</a>
+  </div>
+  {% if places|length > 1 %}
+  <div class="pick-row" role="radiogroup" aria-label="Where">
+    <span class="pick-label">Where</span>
+    <div class="chips">
+      {% for pl in places %}
+        <label class="chip"><input type="radio" name="place" value="{{ pl }}" {% if loop.first %}checked{% endif %}>{{ pl }}</label>
+      {% endfor %}
     </div>
   </div>
-{% endfor %}
+  {% elif places %}<input type="hidden" name="place" value="{{ places[0] }}">{% endif %}
+</div>
+
+<h2 class="group-head">Check 2 to 3 times a week</h2>
+<ul class="panel site-list">
+  {% for item in groups.main %}{{ site_row(item) }}{% endfor %}
+</ul>
+
+<h2 class="group-head">Seasonal</h2>
+<ul class="panel site-list">
+  {% for item in groups.season %}{{ site_row(item, True) }}{% endfor %}
+</ul>
+
+{% if groups.later %}
+<details class="later">
+  <summary class="group-head">Rarely needed ({{ groups.later|length }})</summary>
+  <ul class="panel site-list">
+    {% for item in groups.later %}{{ site_row(item) }}{% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+<script>
+(() => {
+  // Browser storage is only a convenience here: the page works the same without it.
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem("svica.other." + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem("svica.other." + k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  // Setup steps: collapse once the button is set up.
+  const setup = document.getElementById("setup");
+  const markDone = (done) => { setup.classList.toggle("is-done", done); if (done) setup.open = false; };
+  markDone(!!store.get("setupDone"));
+  document.getElementById("setup-ok").addEventListener("click", () => { store.set("setupDone", true); markDone(true); });
+  document.getElementById("bookmarklet").addEventListener("click", (e) => {
+    e.preventDefault();  // clicking it here would send this page; it only works from the bookmarks bar
+    document.getElementById("drag-hint").hidden = false;
+  });
+
+  // Search word (and place): every Search button follows the picked chip.
+  const picked = (name) => (document.querySelector(`input[name=${name}]:checked`) || document.querySelector(`input[name=${name}]`) || {}).value || "";
+  const apply = () => {
+    const word = picked("word"), place = picked("place");
+    document.querySelectorAll("a[data-urls]").forEach((a) => {
+      const url = JSON.parse(a.dataset.urls)[word + "|" + place];
+      if (url) a.href = url;
+      a.querySelector(".js-word").textContent = word;
+    });
+  };
+  const saved = store.get("word");
+  const savedInput = saved && [...document.querySelectorAll("input[name=word]")].find((i) => i.value === saved);
+  if (savedInput) savedInput.checked = true;
+  document.addEventListener("change", (e) => {
+    if (e.target.name === "word") store.set("word", e.target.value);
+    if (e.target.name === "word" || e.target.name === "place") apply();
+  });
+  apply();
+
+  // "Opened today / 3 days ago" per site, so you can see what you already checked.
+  const opened = store.get("opened") || {};
+  const ago = (t) => {
+    const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+    return days <= 0 ? "Opened today" : days === 1 ? "Opened yesterday" : `Opened ${days} days ago`;
+  };
+  const show = () => document.querySelectorAll(".site-row").forEach((row) => {
+    const el = row.querySelector(".js-opened"), t = opened[row.dataset.site];
+    el.hidden = !t; if (t) el.textContent = ago(t);
+  });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a.site-open");
+    if (!a) return;
+    opened[a.dataset.site] = Date.now(); store.set("opened", opened); show();
+  });
+  show();
+})();
+</script>
 {% endblock %}

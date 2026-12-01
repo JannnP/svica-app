@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime
 import json
 import re
 from urllib.parse import parse_qs, quote, urlencode, urlparse, urlunparse
@@ -213,11 +214,21 @@ BOOKMARKLET = r"""(function(){var re=/(\/vacancies\/detail\/|\/jobs\/detail\/|\/
 @bp.route("/assisted")
 def assisted():
     p = prefs()
-    query = SearchQuery(keywords=p["assisted_keywords"], cantons=sorted(p["cantons"]) if p["cantons"] else [])
-    sites = [(s, s.search_urls(query)) for s in all_sources() if s.mode == "assisted"]
+    words = p["assisted_keywords"]
+    places = [CANTONS[c]["name"] for c in sorted(p["cantons"])] if p["cantons"] else []
+    month = datetime.now().month
+    groups = {"main": [], "season": [], "later": []}
+    for s in all_sources():
+        if s.mode != "assisted":
+            continue
+        # One link per word (and place); the page swaps the button's link when you pick another word.
+        urls = {f"{w}|{pl}": s.search_url(w, pl) for w in words for pl in (places or [""])} if s.has_search else {}
+        groups.get(s.group, groups["main"]).append({"site": s, "urls": urls, "hiring_now": month in s.hiring_months})
+    groups["season"].sort(key=lambda x: not x["hiring_now"])  # sites hiring this month first
     import_url = request.host_url.rstrip("/") + url_for("jobs.import_ads")
     bookmarklet = "javascript:" + quote(BOOKMARKLET.replace("IMPORT_URL", import_url), safe="()[]{}=;:,.'!*/?&+-_~$")
-    return render_template("jobs/assisted.html", active=M, accent=ACCENT, sites=sites, bookmarklet=bookmarklet)
+    return render_template("jobs/assisted.html", active=M, accent=ACCENT, groups=groups, words=words, places=places,
+                           bookmarklet=bookmarklet)
 
 
 # ---- Import from the browser bookmark ------------------------------------------------------
