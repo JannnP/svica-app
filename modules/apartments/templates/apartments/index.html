@@ -37,7 +37,7 @@
         <form method="post" action="{{ url_for('apartments.search_rerun', search_id=sr.id) }}"><button class="btn small light" title="Search again and compare with last time">Re-search</button></form>
       </div>
       {% endfor %}
-      <a class="menu-more-item apt-search-new" href="{{ url_for('apartments.search_new') }}">{{ icon("check", "s") }}New search<small>Its own filters and its own results</small></a>
+      <a class="menu-more-item apt-search-new" href="{{ url_for('apartments.search_new') }}">{{ icon("plus", "s") }}<span>New search<small>Its own filters and its own results</small></span></a>
     </div>
   </details>
   <div class="apt-search-actions">

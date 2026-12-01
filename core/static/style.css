@@ -959,3 +959,5 @@ a.chip:hover { color: var(--text); }
 .card.apt.gone .job-score-num { color: var(--muted); }
 .apt-features { margin-top: var(--space-3); }
 @media (max-width: 760px) { .apt-search-sum { display: none; } .apt-search-list { left: 0; } }
+.apt-search-new { display: flex; align-items: center; gap: var(--space-3); }
+.apt-search-new small { display: block; }
