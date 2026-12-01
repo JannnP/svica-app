@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Add flat · Apartments · SVICA{% endblock %}
+{% from "_ui.html" import info, back_link %}
+{% block content %}
+{{ back_link(url_for('apartments.index'), 'Apartments') }}
+<h1>Add flat</h1>
+<p class="lead">Paste the ad text. SVICA reads the rent, rooms, furnished, lease and warning signs from it. Anything you type below wins over what it read.
+  {{ info("Nothing is sent anywhere. The text stays on this PC.") }}</p>
+
+<form method="post" class="apt-form">
+  <div class="panel">
+    <label class="field field-wide"><span>Ad text</span>
+      <textarea name="text" rows="9" placeholder="Paste the whole ad here">{{ f.get('text', '') }}</textarea></label>
+    <div class="apt-form-grid">
+      <label class="field"><span>Title</span><input type="text" name="title" value="{{ f.get('title', '') }}" placeholder="From the text if empty"></label>
+      <label class="field"><span>Link to the ad</span><input type="url" name="url" value="{{ f.get('url', '') }}" placeholder="https://"></label>
+      <label class="field"><span>Place</span><input type="text" name="location" value="{{ f.get('location', '') }}" placeholder="e.g. Zermatt"></label>
+      <label class="field"><span>Who is on it</span><input type="text" name="who" value="{{ f.get('who', '') }}" maxlength="40"></label>
+    </div>
+  </div>
+
+  <details class="fsec advanced">
+    <summary>Facts <span class="muted">· fill only what the text gets wrong</span></summary>
+    <div class="apt-form-grid">
+      <label class="field"><span>Rent per month (CHF)</span><input type="number" name="rent" min="0" value="{{ f.get('rent', '') }}"></label>
+      <label class="field"><span>Rooms</span><input type="text" name="rooms" inputmode="decimal" value="{{ f.get('rooms', '') }}" placeholder="2.5"></label>
+      <label class="field"><span>Size (m²)</span><input type="number" name="size" min="0" value="{{ f.get('size', '') }}"></label>
+      <label class="field"><span>Type</span>
+        <select name="kind"><option value="">Read from text</option>{% for k in kinds %}<option value="{{ k }}">{{ kind_labels[k] }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Furnished</span>
+        <select name="furnished"><option value="">Read from text</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+      <label class="field"><span>Lease</span>
+        <select name="lease"><option value="">Read from text</option><option value="short">Short or flexible</option><option value="long">Open-ended</option></select></label>
+      <label class="field"><span>Free from</span><input type="date" name="available" value="{{ f.get('available', '') }}"></label>
+    </div>
+  </details>
+
+  <div class="savebar">
+    <button class="btn" data-busy="Adding…">Add flat</button>
+    <a class="btn light" href="{{ url_for('apartments.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

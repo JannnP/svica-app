@@ -819,3 +819,26 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
 .dirty-note { font-size: var(--fs-small); }
 .fsec-head .info { margin-left: var(--space-1); }
 .warn .ico { margin-right: var(--space-1); }
+
+/* Apartments: flat card (reuses the Jobs card), add form, targets, "jobs with a room" strip */
+.apt-facts .apt-rent { font-weight: 700; font-variant-numeric: tabular-nums; }
+.apt-facts .apt-rent small { font-weight: 400; color: var(--muted); }
+.apt-dist { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: var(--space-1); font-size: var(--fs-small); color: var(--muted); }
+.apt-dist span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.apt-note { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(160px, 3fr) auto; gap: var(--space-2); margin-top: var(--space-2); }
+.apt-housing { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; color: var(--text); text-decoration: none; }
+.apt-housing:hover { border-color: var(--accent); color: var(--text); }
+.apt-housing span { flex: 1; min-width: 0; }
+.apt-housing .ico { color: var(--accent); }
+.apt-targets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-4) 0 var(--space-2); }
+a.chip { text-decoration: none; }
+a.chip:hover { color: var(--text); }
+.apt-form { margin-top: var(--space-4); }
+.apt-form textarea { width: 100%; }
+.apt-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+.apt-form .field-wide { grid-column: 1 / -1; }
+.apt-start { max-width: 260px; margin-top: var(--space-3); }
+.apt-scam { margin-top: var(--space-5); }
+.apt-scam h2 { margin: 0 0 var(--space-2); font-size: var(--fs-title); }
+.apt-scam ul { margin: 0 0 var(--space-2); padding-left: var(--space-5); line-height: 1.6; }
+@media (max-width: 760px) { .apt-note { grid-template-columns: 1fr; } }

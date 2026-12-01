@@ -1,0 +1,76 @@
+{# One flat or room. Order = what decides "look at it or not": score, title, price + place + distance, warnings,
+   the deciding reasons, actions. Same layout as the job card. #}
+{% set res = r.res %}
+{% set scored = res.bucket != 'hidden' %}
+{% set tier_names = {'good': 'Good match', 'likely': 'Likely', 'maybe': 'Maybe', 'long_shot': 'Long shot'} %}
+{% macro status_btn(m, val, label, cls) %}
+  <form method="post" action="{{ url_for('apartments.status', apt_id=m.id) }}">
+    <input type="hidden" name="status" value="{{ 'clear' if m.status == val else val }}">
+    <button class="btn small {{ cls }}{% if m.status == val %} on{% endif %}"
+            {% if m.status == val %}aria-pressed="true" title="Click to undo"{% endif %}>{% if m.status == val %}{{ icon("check", "s") }}{{ status_labels[val] }}{% else %}{{ label }}{% endif %}</button>
+  </form>
+{% endmacro %}
+<article id="apt-{{ r.id }}" class="card job apt {{ res.bucket }}{% if res.tier and scored %} tier-{{ res.tier }}{% endif %}">
+  <div class="job-score{% if not scored %} none{% endif %}"
+       {% if scored %}title="Fit for you: {{ res.score }} of 100. This is how well the ad suits a newcomer, not the landlord's choice."{% endif %}>
+    <span class="job-score-num">{% if scored %}{{ res.score }}{% else %}–{% endif %}</span>
+  </div>
+
+  <div class="job-main">
+    <h3>
+      {% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}
+      {% if r.is_new %}<span class="badge new">New</span>{% endif %}
+      {% if res.scam %}<span class="badge danger">Check for scam</span>{% endif %}
+      {% if show_bucket %}
+        {% if res.bucket == 'hidden' %}<span class="badge hidden">Hidden</span>
+        {% else %}<span class="badge tier-{{ res.tier }}{% if res.tier == 'good' %} good{% endif %}">{{ tier_names.get(res.tier, 'Possible') }}</span>{% endif %}
+      {% endif %}
+    </h3>
+    <div class="meta apt-facts">
+      {% if r.rent %}<span class="apt-rent">{{ r.rent|chf }}<small> /month{% if r.rent_kind == 'net' %}, utilities extra{% elif r.rent_kind == 'gross' or r.utilities_incl %}, all in{% endif %}</small></span>
+        {% if res.per_person and res.per_person != r.rent %}<span>{{ res.per_person|chf }} each</span>{% endif %}
+      {% else %}<span class="muted">Rent not stated</span>{% endif %}
+      <span>{{ r.kind_label }}{% if r.rooms %} · {{ '%g'|format(r.rooms) }} rooms{% endif %}{% if r.size %} · {{ r.size }} m²{% endif %}</span>
+      <span>{{ r.location or 'Place unknown' }}{% if r.canton %} ({{ r.canton }}){% endif %}</span>
+      {% if r.available %}<span>{{ r.available|free_from }}</span>{% endif %}
+    </div>
+    {% if res.distances %}
+      <div class="apt-dist">
+        {% for name, km in res.distances[:3] %}<span>{{ icon("clock", "s") }}{{ km }} km to {{ name }}</span>{% endfor %}
+      </div>
+    {% endif %}
+
+    {% for f in res.scam %}<div class="warn">{{ icon("triangle-alert", "s") }}{{ f }}</div>{% endfor %}
+
+    {% if r.top %}
+    <div class="phrases">
+      {% for x in r.top %}<span class="phrase {{ x.effect }}">{{ x.text }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="job-foot">
+      <details class="job-why">
+        <summary>{% if scored %}Why {{ res.score }}{% else %}Details{% endif %}{% if r.more %} · {{ r.more|length }} more{% endif %} · notes</summary>
+        {% if r.more %}
+        <div class="phrases">{% for x in r.more %}<span class="phrase {{ x.effect }}">{{ x.text }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if res.unknown %}<p class="muted">Not stated in the ad: {{ res.unknown|join(', ') }}. Ask before you go.</p>{% endif %}
+        <form method="post" action="{{ url_for('apartments.note', apt_id=r.id) }}" class="apt-note">
+          <input type="text" name="who" value="{{ r.who }}" placeholder="Who is on it?" maxlength="40" aria-label="Who is on it">
+          <input type="text" name="note" value="{{ r.note }}" placeholder="Note, e.g. viewing Friday 17:00" maxlength="500" aria-label="Note">
+          <button class="btn small light">Save note</button>
+        </form>
+      </details>
+      <span>{{ r.source }}{% if r.who %} · {{ r.who }}{% endif %}{% if r.note %} · {{ r.note }}{% endif %}</span>
+    </div>
+  </div>
+
+  <div class="job-actions">
+    {% if r.url %}<a class="btn small light" href="{{ r.url }}" target="_blank" rel="noopener">Open ad{{ icon("external-link", "s") }}</a>{% endif %}
+    {{ status_btn(r, 'saved', 'Save', 'light') }}
+    {{ status_btn(r, 'contacted', 'Contacted', 'light') }}
+    {{ status_btn(r, 'viewing', 'Viewing', 'light') }}
+    {{ status_btn(r, 'applied', 'Applied', 'light') }}
+    {{ status_btn(r, 'not_for_me', 'Not for me', 'ghost') }}
+  </div>
+</article>

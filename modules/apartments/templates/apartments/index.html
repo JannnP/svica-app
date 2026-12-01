@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Apartments · SVICA{% endblock %}
+{% block content %}
+<header class="jobs-head">
+  <div>
+    <h1>Apartments</h1>
+    <p class="lead">
+      {{ 'Short stay' if p.profile == 'season' else 'Long term' }}{% if p.max_rent %} · up to CHF {{ p.max_rent }} each{% endif %}{% if p.people > 1 %} · {{ p.people }} share a flat{% endif %}
+    </p>
+  </div>
+  <div class="bar jobs-toolbar">
+    <a class="btn" href="{{ url_for('apartments.add') }}">Add flat</a>
+    <a class="btn light" href="{{ url_for('apartments.find') }}">Find flats</a>
+    <a class="btn light" href="{{ url_for('apartments.filters') }}">Filters</a>
+  </div>
+</header>
+
+{% if housing %}
+<a class="panel apt-housing" href="{{ url_for('apartments.with_job') }}">
+  {{ icon("briefcase-business") }}
+  <span><b>{{ housing }} job{{ 's' if housing != 1 }}</b> mention a room or staff housing. The easiest way to get a roof.</span>
+  {{ icon("chevron-right") }}
+</a>
+{% endif %}
+
+{% if targets %}
+<div class="apt-targets" role="group" aria-label="Measure distance from">
+  <span class="pick-label">Distance from</span>
+  <div class="chips">
+    <a class="chip{% if not target_key %} selected{% endif %}" href="?tab={{ tab }}">Nearest</a>
+    {% for t in targets %}<a class="chip{% if target_key == t.id %} selected{% endif %}" href="?tab={{ tab }}&target={{ t.id }}">{{ t.label }}</a>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="tabs-wrap"><nav class="tabs" aria-label="Flat lists">
+  {% for key, label in tabs %}
+    <a class="tab {{ key }} {% if tab == key %}active{% endif %}" href="?tab={{ key }}{% if target_key %}&target={{ target_key }}{% endif %}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ counts.get(key, 0) }}</span></a>
+  {% endfor %}
+</nav></div>
+
+{% if not rows %}
+  <div class="empty">
+    <div class="empty-icon">{{ icon("building-2" if tab in ('good', 'possible') else "search", "l") }}</div>
+    {% if tab == 'hidden' and not p.show_hidden %}
+      <p>{{ counts.get('hidden', 0) }} flats are hidden: they are far from you, over your limit or rule you out. Show them in Filters.</p>
+      <a class="btn light" href="{{ url_for('apartments.filters') }}">Open Filters</a>
+    {% elif tab in ('saved', 'progress') %}
+      <p>Nothing here yet. Use Save or Contacted on a flat to keep it here.</p>
+      <a class="btn light" href="?tab=good">See good matches</a>
+    {% else %}
+      <p>No flats here yet. Open a housing site, then click <b>Send flat to SVICA</b> on an ad, or paste an ad yourself.</p>
+      <a class="btn light" href="{{ url_for('apartments.find') }}">Find flats</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% set tier_titles = {'likely': ('Likely', 'fits you well'), 'maybe': ('Maybe', 'something is unclear or against it'), 'long_shot': ('Long shot', 'several things speak against it')} %}
+{% for r in rows %}
+  {% if tab == 'possible' and r.res.tier in tier_titles and (loop.first or loop.previtem.res.tier != r.res.tier) %}
+    <h2 class="tier-head tier-{{ r.res.tier }}">{{ tier_titles[r.res.tier][0] }} <span>{{ tier_titles[r.res.tier][1] }}</span></h2>
+  {% endif %}
+  {% with show_bucket = tab in ('saved', 'progress') %}{% include "apartments/_card.html" %}{% endwith %}
+{% endfor %}
+{% endblock %}
