@@ -100,9 +100,10 @@ small { font-size: var(--fs-small); }
   border-radius: var(--r-control); text-decoration: none; color: var(--nav-text);
   transition: background-color var(--dur-fast) var(--ease);
 }
-.menu-item .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.menu-icon { width: 18px; height: 18px; flex: none; opacity: .75; }
+.menu-item.active .menu-icon { opacity: 1; }
 .menu-item:hover { background: var(--nav-hover); color: #fff; }
-.menu-item.active { background: var(--nav-hover); font-weight: 600; box-shadow: inset 3px 0 0 var(--c); }
+.menu-item.active { background: var(--nav-hover); color: #fff; font-weight: 600; }
 .menu-item.soon { color: var(--nav-muted); cursor: default; }
 .menu-item.soon:hover { background: none; color: var(--nav-muted); }
 .menu-item small { margin-left: auto; font-size: var(--fs-caption); color: var(--nav-muted); }
@@ -125,10 +126,9 @@ main { padding: var(--space-5) var(--space-6) var(--space-6); max-width: calc(va
     display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 3px;
     min-height: 52px; padding: var(--space-1); font-size: var(--fs-caption); text-align: center; color: var(--nav-muted);
   }
-  .menu-item .dot { width: 8px; height: 8px; }
+  .menu-icon { width: 22px; height: 22px; }
   .menu-item:hover { background: none; }
   .menu-item.active { background: none; box-shadow: none; color: #fff; font-weight: 600; }
-  .menu-item.active .dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent); }
   .menu-item.soon { display: none; }
   main { padding: var(--space-4) var(--gutter) calc(var(--space-6) + 60px + env(safe-area-inset-bottom)); }
 }
@@ -224,16 +224,17 @@ h2 { font-size: var(--fs-section); margin: var(--space-5) 0 var(--space-3); }
 .tab.active { color: var(--text); font-weight: 600; border-bottom-color: var(--tc, var(--accent)); }
 .tab.good { --tc: var(--good); } .tab.possible { --tc: var(--possible); } .tab.hidden { --tc: var(--hidden); }
 
-/* Panels and cards: one style. .card gets a coloured left edge for its group. */
+/* Panels and cards: one style, no coloured side stripes. Status is shown as a labelled tag or score;
+   a card that needs attention (.card.flag) gets a tinted border on all sides. */
 .panel {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card);
   padding: var(--space-4); margin-bottom: var(--space-3);
 }
 .card {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card);
-  box-shadow: inset 4px 0 0 var(--bc, var(--line));
-  padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px); margin-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-4); margin-bottom: var(--space-2);
 }
+.card.flag { border-color: color-mix(in srgb, var(--bc, var(--accent)) 55%, var(--line)); background: color-mix(in srgb, var(--bc, var(--accent)) 4%, var(--panel)); }
 .card.good { --bc: var(--good); } .card.possible { --bc: var(--possible); } .card.hidden { --bc: var(--hidden); }
 .card.tier-likely { --bc: var(--likely); } .card.tier-maybe { --bc: var(--maybe); } .card.tier-long_shot { --bc: var(--long-shot); }
 .card h3 { margin: 0; font-size: var(--fs-title); line-height: 1.3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
@@ -278,8 +279,7 @@ legend { font-weight: 600; padding: 0 var(--space-2); }
 }
 
 /* Region marker: coloured bar before a place name */
-.lang-de, .lang-fr, .lang-it, .lang-bi { border-left: 3px solid var(--lc); padding-left: 6px; }
-.lang-de { --lc: var(--lang-de); } .lang-fr { --lc: var(--lang-fr); } .lang-it { --lc: var(--lang-it); } .lang-bi { --lc: var(--lang-bi); }
+/* Language region is written out as text (e.g. "German-speaking"), not shown as a coloured bar. */
 
 /* Tables: scroll sideways inside their own box on narrow screens, never the page */
 table.list { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: var(--r-card); }
@@ -392,7 +392,7 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 .tab.active .tab-count { color: var(--text); }
 
 .jobs-hint { color: var(--muted); font-size: var(--fs-small); margin: 0 0 var(--space-2); }
-.tier-head { font-size: var(--fs-caption); margin: var(--space-5) 0 var(--space-2); padding-left: var(--space-2); border-left: 4px solid var(--tc, var(--line)); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--tc); }
+.tier-head { font-size: var(--fs-caption); margin: var(--space-5) 0 var(--space-2); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--tc); }
 .tier-head span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); margin-left: var(--space-1); }
 .tier-head.tier-likely { --tc: var(--likely); } .tier-head.tier-maybe { --tc: var(--maybe); } .tier-head.tier-long_shot { --tc: var(--long-shot); }
 .import-head { margin: var(--space-2) 0 var(--space-4); } .import-head .lead { margin: 0; }
@@ -465,7 +465,7 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 .group-head.due { color: var(--danger); }
 
 .card.app { display: grid; grid-template-columns: minmax(0, 1fr) 220px auto; gap: var(--space-2) var(--space-4); align-items: center; }
-.card.app.due { --bc: var(--danger); } .card.app.waiting { --bc: var(--accent); } .card.app.replied { --bc: var(--hidden); }
+.card.app.due { --bc: var(--danger); } .card.app.due { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); } .card.app.waiting { --bc: var(--accent); } .card.app.replied { --bc: var(--hidden); }
 .card.app.replied h3 { color: var(--muted); }
 .app-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--fs-small); }
 .app-when { font-variant-numeric: tabular-nums; }
@@ -546,8 +546,8 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
 .region-note { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; margin: 0 0 var(--space-3); font-size: var(--fs-small); }
 .employers { list-style: none; margin: 0; padding: 0; }
 .employer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: var(--space-2) var(--space-5); }
-.employer.changed { --bc: var(--accent); }
-.employer.broken { --bc: var(--danger); }
+.employer.changed { --bc: var(--accent); } .employer.broken { --bc: var(--danger); }
+.employer.changed, .employer.broken { border-color: color-mix(in srgb, var(--bc) 55%, var(--line)); background: color-mix(in srgb, var(--bc) 4%, var(--panel)); }
 .employer .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
 .emp-note { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--fs-small); max-width: 70ch; }
 .emp-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); text-align: right; }
@@ -585,7 +585,7 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
 /* Hidden jobs: season calendar */
 .season-now { margin: var(--space-3) 0 var(--space-4); font-size: var(--fs-title); }
 .season { --bc: var(--line-strong); padding-bottom: var(--space-4); }
-.season.now { --bc: var(--accent); }
+.season.now { --bc: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .months { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
 .months li {
   text-align: center; font-size: var(--fs-caption); padding: var(--space-1) 0; border-radius: 6px;

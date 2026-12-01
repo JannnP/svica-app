@@ -51,7 +51,7 @@
         </h3>
         <div class="meta">
           <span class="lang-{{ e.lang_region or 'x' }}">{{ e.town or 'Several places' }}{% if e.canton %} ({{ e.canton }}){% endif %}</span>
-          {% if e.lang_region in ('fr','it') %}<span class="phrase cap">French likely needed</span>{% endif %}
+          {% if e.lang_region in ('fr','it') %}<span class="phrase cap">French likely needed</span>{% elif e.lang_region == 'bi' %}<span class="muted">Bilingual area</span>{% endif %}
         </div>
         {% if e.note %}<p class="emp-note">{{ e.note }}</p>{% endif %}
       </div>
