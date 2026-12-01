@@ -9,7 +9,7 @@
 
 {% if run %}
 <div class="panel apt-run" role="status">
-  <div><b>Re-search open.</b> {{ run_sent }} flat{{ 's' if run_sent != 1 }} seen again so far. Send every results page you care about, then press Finish.</div>
+  <div><b>Re-search open.</b> {{ run_sent }} flat{{ 's' if run_sent != 1 }} seen again so far. Send each results page you want checked, then press Finish. Flats on pages you did not send are left as they are.</div>
   <div class="apt-run-actions"><form method="post" action="{{ url_for('apartments.search_finish', search_id=search.id) }}"><button class="btn small">Finish</button></form></div>
 </div>
 {% endif %}

@@ -50,9 +50,9 @@
 <div class="panel apt-run" role="status">
   <div>
     <b>Re-search open.</b>
-    {{ run_sent }} flat{{ 's' if run_sent != 1 }} seen again{% if run_sites %} from {{ run_sites|join(', ') }}{% endif %}.
-    Send every results page you care about, then press Finish. Flats from those sites that you did not send again are marked
-    <i>No longer listed</i>, never deleted.
+    {{ run_sent }} flat{{ 's' if run_sent != 1 }} seen again from {{ run_pages }} results page{{ 's' if run_pages != 1 }}.
+    Send each results page you want checked, then press Finish. Only flats from pages you sent are marked
+    <i>No longer listed</i> if they are missing. {% if unchecked %}<b>{{ unchecked }}</b> listed flat{{ 's' if unchecked != 1 }} {{ 'is' if unchecked == 1 else 'are' }} on pages not sent yet and stay as they are.{% endif %}
   </div>
   <div class="apt-run-actions">
     <a class="btn light small" href="{{ url_for('apartments.find') }}">Open sites</a>

@@ -20,6 +20,7 @@
     <h3>
       {% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}
       {% if r.gone_at %}<span class="badge hidden" title="Not seen in the last re-search">No longer listed · {{ r.gone_at[:10] }}</span>
+      {% elif r.unchecked %}<span class="badge status" title="Its results page was not sent in this re-search, so it cannot be judged yet">Not checked yet</span>
       {% elif r.is_new_run %}<span class="badge new" title="First found in the latest re-search">New since last run</span>
       {% elif r.is_new %}<span class="badge new">New</span>{% endif %}
       {% if res.scam %}<span class="badge danger">Check for scam</span>{% endif %}

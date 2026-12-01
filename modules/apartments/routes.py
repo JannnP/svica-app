@@ -128,12 +128,18 @@ def index():
     if tab == "good" and not counts["good"] and counts["possible"]:
         tab = "possible"
     shown = _tab_rows(rows, tab)
+    _run0 = models.open_run(conn, search["id"])
+    _unch = (models.unchecked_ids(conn, search["id"], _run0["id"], set(), models.run_pages(conn, _run0["id"]))
+             if _run0 else set())
+    for r in rows:
+        r["unchecked"] = r["id"] in _unch
     if tab == "hidden" and not p["show_hidden"]:
         shown = []
     housing = len(targets.jobs_with_housing(conn, 200))
     run = models.open_run(conn, search["id"])
-    run_seen = models.run_sources_seen(conn, run["id"]) if run else set()
+    run_pages = models.run_pages(conn, run["id"]) if run else set()
     sent = sum(1 for h in models.search_hits(conn, search["id"]).values() if run and h["last_run"] == run["id"])
+    unchecked = models.unchecked_ids(conn, search["id"], run["id"], set(), run_pages) if run else set()
     searches = models.list_searches(conn)
     for sr in searches:
         sr["summary"] = flt.summary(flt.from_dict(sr["filters"]))
@@ -142,7 +148,7 @@ def index():
                            counts=counts, p=p, targets=all_t, target_key=key, housing=housing,
                            status_labels=STATUS_LABELS, search=search, searches=searches, excluded=excluded,
                            summary=flt.summary(flt.from_dict(search["filters"])), run=run, run_sent=sent,
-                           run_sites=sorted(sites.name_for(x) for x in run_seen))
+                           run_pages=len(run_pages), unchecked=len(unchecked))
 
 
 @bp.route("/search/new", methods=["GET", "POST"])
@@ -214,8 +220,11 @@ def search_finish(search_id: int):
     conn = get_db()
     run = models.open_run(conn, search_id)
     if run:
-        res = models.finish_run(conn, run["id"], models.run_sources_seen(conn, run["id"]))
-        flash(f"Re-search finished: {res['seen']} seen, {res['new']} new, {res['gone']} no longer listed.", "success")
+        res = models.finish_run(conn, run["id"], pages=models.run_pages(conn, run["id"]))
+        msg = f"Re-search finished: {res['seen']} seen, {res['new']} new, {res['gone']} no longer listed."
+        if res["unchecked"]:
+            msg += f" {res['unchecked']} not checked (their results page was not sent this time), still listed."
+        flash(msg, "success")
     return redirect(url_for("apartments.index", search=search_id))
 
 
@@ -315,7 +324,7 @@ def with_job():
 
 # ---- Other sites + bookmark ----------------------------------------------------------------------
 
-BOOKMARKLET = r"""(function(){var here=location.href.split('#')[0];var money=/(CHF|SFr\.?|Fr\.)\s*\d|\d[\d'\u2019.,]*\s*(CHF|Fr\.|\.-)/i,room=/(zimmer|rooms?|pi[e\u00e8]ces|\bm2\b|m\u00b2|\bqm\b)/i;var items=[],seen={},cards=[];[].slice.call(document.querySelectorAll('a[href]')).forEach(function(a){var u=a.href.split('#')[0];if(seen[u]||u===here||!/^https?:/.test(u))return;var c=a.closest('article,li,[class*=card],[class*=Card],[class*=listing],[class*=Listing],[class*=result],[class*=Result]');if(!c||c===document.body||cards.indexOf(c)>-1)return;var t=(c.innerText||'').trim();if(t.length<30||t.length>2500||!money.test(t)||!room.test(t))return;cards.push(c);seen[u]=1;var h=c.querySelector('h1,h2,h3,h4');items.push({title:(h?h.innerText:a.innerText||t).trim().split('\n')[0].slice(0,200),text:t,url:u});});var list=items.length>=3;if(!list){var h1=document.querySelector('h1');var m=document.querySelector('main')||document.body;var o=document.querySelector('meta[property="og:title"]');items=[{title:(h1?h1.innerText:(o?o.content:document.title)).trim().slice(0,200),text:m.innerText.slice(0,20000),url:here}];}items=items.slice(0,60);var f=document.createElement('form');f.method='POST';f.action='IMPORT_URL';f.target='_blank';var i=document.createElement('input');i.type='hidden';i.name='payload';i.value=JSON.stringify({page:here,list:list,items:items});f.appendChild(i);document.body.appendChild(f);f.submit();f.remove();})();"""
+BOOKMARKLET = r"""(function(){var here=location.href.split('#')[0];var money=/(CHF|SFr\.?|Fr\.)\s*\d|\d[\d'\u2019.,]*\s*(CHF|Fr\.|\.-)/i,room=/(zimmer|rooms?|pi[e\u00e8]ces|\bm2\b|m\u00b2|\bqm\b)/i;var items=[],seen={},cards=[];[].slice.call(document.querySelectorAll('a[href]')).forEach(function(a){var u=a.href.split('#')[0];if(seen[u]||u===here||!/^https?:/.test(u))return;var c=a.closest('article,li,[class*=card],[class*=Card],[class*=listing],[class*=Listing],[class*=result],[class*=Result]');if(!c||c===document.body||cards.indexOf(c)>-1)return;var t=(c.innerText||'').trim();if(t.length<30||t.length>2500||!money.test(t)||!room.test(t))return;cards.push(c);seen[u]=1;var h=c.querySelector('h1,h2,h3,h4');items.push({title:(h?h.innerText:a.innerText||t).trim().split('\n')[0].slice(0,200),text:t,url:u});});var list=items.length>=3;if(!list){var h1=document.querySelector('h1');var m=document.querySelector('main')||document.body;var o=document.querySelector('meta[property="og:title"]');items=[{title:(h1?h1.innerText:(o?o.content:document.title)).trim().slice(0,200),text:m.innerText.slice(0,20000),url:here}];}var complete=items.length<=60;items=items.slice(0,60);var f=document.createElement('form');f.method='POST';f.action='IMPORT_URL';f.target='_blank';var i=document.createElement('input');i.type='hidden';i.name='payload';i.value=JSON.stringify({page:here,list:list,complete:complete,items:items});f.appendChild(i);document.body.appendChild(f);f.submit();f.remove();})();"""
 
 
 @bp.route("/find")
@@ -369,10 +378,15 @@ def import_ads():
     conn = get_db()
     search = current_search(conn)
     ids, new = [], 0
+    page = payload.get("page") if payload.get("list") and payload.get("complete") is True and isinstance(payload.get("page"), str) else None
+    if page and not re.match(r"https?://", page):
+        page = None
     for it in items:
-        apt_id, is_new = models.save_apartment(conn, search_id=search["id"], **it)
+        apt_id, is_new = models.save_apartment(conn, search_id=search["id"], page=page, **it)
         ids.append(apt_id)
         new += int(is_new)
+    if page:
+        models.add_run_page(conn, search["id"], page)
     if raw is not None:
         rows = [r for r in scored_rows(conn, None, search)[0] if r["id"] in ids]
         return render_template("apartments/import_done.html", active=M, accent=ACCENT, rows=rows, new=new, error=None,

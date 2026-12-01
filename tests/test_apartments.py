@@ -205,31 +205,56 @@ def _item(n, **kw):
     return dict(title=f"Flat {n}", text=AD + f" Nr {n}", url=f"https://flatfox.ch/en/flat/x/{n}/", **kw)
 
 
+P1 = "https://flatfox.ch/en/search/?query=zermatt&page=1"
+P2 = "https://flatfox.ch/en/search/?page=2&query=zermatt"
+
+
+def _send(conn, sid, items, page):
+    for n in items:
+        models.save_apartment(conn, **_item(n), search_id=sid, page=page)
+    models.add_run_page(conn, sid, page)
+
+
+def _finish(conn, sid):
+    run = models.open_run(conn, sid)
+    return models.finish_run(conn, run["id"], pages=models.run_pages(conn, run["id"]))
+
+
 def test_rerun_marks_gone_not_deleted_and_revives(conn):
     sid = _search(conn)
-    for n in (1, 2, 3):
-        models.save_apartment(conn, **_item(n), search_id=sid)
-    run = models.start_run(conn, sid, "manual")
-    for n in (1, 2, 4):
-        models.save_apartment(conn, **_item(n), search_id=sid)
-    models.finish_run(conn, run, models.run_sources_seen(conn, run))
+    _send(conn, sid, (1, 2, 3), P1)
+    models.start_run(conn, sid, "manual")
+    _send(conn, sid, (1, 2, 4), P1)
+    res = _finish(conn, sid)
     hits = models.search_hits(conn, sid)
-    assert len(hits) == 4                                        # nothing deleted
-    gone = sorted(i for i, h in hits.items() if h["gone_at"])
-    assert len(gone) == 1
-    run2 = models.start_run(conn, sid, "manual")
-    models.save_apartment(conn, **_item(3), search_id=sid)        # reappears
-    models.finish_run(conn, run2, models.run_sources_seen(conn, run2))
+    assert len(hits) == 4 and res["gone"] == 1                    # nothing deleted
+    gone = [i for i, h in hits.items() if h["gone_at"]]
+    models.start_run(conn, sid, "manual")
+    _send(conn, sid, (3,), P1)                                    # reappears
+    _finish(conn, sid)
     assert not models.search_hits(conn, sid)[gone[0]]["gone_at"]
 
 
-def test_finish_only_judges_sites_that_sent_something(conn):
+def test_finish_only_judges_pages_that_were_sent(conn):
     sid = _search(conn)
-    models.save_apartment(conn, title="Other", text=AD, url="https://homegate.ch/rent/1", search_id=sid)
-    run = models.start_run(conn, sid, "manual")
-    models.save_apartment(conn, **_item(1), search_id=sid)
-    models.finish_run(conn, run, models.run_sources_seen(conn, run))
-    assert not any(h["gone_at"] for h in models.search_hits(conn, sid).values())
+    _send(conn, sid, (1, 2), P1)
+    _send(conn, sid, (3, 4), P2)
+    models.start_run(conn, sid, "manual")
+    _send(conn, sid, (1,), P1)                    # page 2 never sent this time; flat 2 vanished from page 1
+    res = _finish(conn, sid)
+    hits = models.search_hits(conn, sid)
+    gone = sorted(i for i, h in hits.items() if h["gone_at"])
+    assert res["gone"] == 1 and res["unchecked"] == 2 and len(gone) == 1
+    assert models.page_key(P1) == models.page_key("https://FLATFOX.ch/en/search/?page=1&query=zermatt#top")
+
+
+def test_flats_without_a_page_are_never_judged_by_a_manual_finish(conn):
+    sid = _search(conn)
+    models.save_apartment(conn, title="Single", text=AD, url="https://homegate.ch/rent/1", search_id=sid)
+    models.start_run(conn, sid, "manual")
+    _send(conn, sid, (1,), P1)
+    res = _finish(conn, sid)
+    assert res["gone"] == 0 and res["unchecked"] == 1
 
 
 def test_search_pages_and_flow(client):
@@ -249,6 +274,22 @@ def test_search_pages_and_flow(client):
     assert "Re-search finished" in done and "Re-search open" not in done
     assert client.get(f"/apartments/?search={sid}&tab=gone").status_code == 200
     assert client.post(f"/apartments/search/{sid}/delete", follow_redirects=True).status_code == 200
+
+
+def test_import_registers_page_only_when_complete(client):
+    items = [{"title": f"Flat {n}", "url": f"https://flatfox.ch/en/flat/x/{n}/", "text": AD} for n in (1, 2, 3)]
+    client.post("/apartments/import", json={"items": items, "list": True, "complete": True, "page": P1})
+    home = client.get("/apartments/").get_data(as_text=True)
+    import re
+    sid = int(re.findall(r"/search/(\d+)/rerun", home)[0])
+    client.post(f"/apartments/search/{sid}/rerun")
+    client.post("/apartments/import", json={"items": items[:2], "list": True, "complete": False, "page": P1})
+    assert "from 0 results page" in client.get(f"/apartments/?search={sid}").get_data(as_text=True)
+    client.post("/apartments/import", json={"items": items[:2], "list": True, "complete": True, "page": P1})
+    html = client.get(f"/apartments/?search={sid}").get_data(as_text=True)
+    assert "from 1 results page" in html
+    done = client.post(f"/apartments/search/{sid}/finish", follow_redirects=True).get_data(as_text=True)
+    assert "1 no longer listed" in done
 
 
 def test_find_page_says_which_sources_are_manual(client):

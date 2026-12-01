@@ -72,7 +72,13 @@ def init_db(conn: sqlite3.Connection) -> None:
             last_run INTEGER,
             first_seen TEXT NOT NULL,
             gone_at TEXT,                              -- set when a finished run did not see it again; never deleted
+            page TEXT,                                 -- the results page it was last seen on (manual runs judge by page)
             PRIMARY KEY (search_id, apartment_id)
+        );
+        CREATE TABLE IF NOT EXISTS apartment_run_pages (
+            run_id INTEGER NOT NULL REFERENCES apartment_runs(id) ON DELETE CASCADE,
+            page TEXT NOT NULL,
+            PRIMARY KEY (run_id, page)
         );
         """
     )
@@ -83,6 +89,9 @@ def init_db(conn: sqlite3.Connection) -> None:
                       ("preview", "INTEGER NOT NULL DEFAULT 0")):
         if col not in have:
             conn.execute(f"ALTER TABLE apartments ADD COLUMN {col} {decl}")
+    for table, col, decl in (("apartment_hits", "page", "TEXT"), ("apartment_runs", "unchecked", "INTEGER NOT NULL DEFAULT 0")):
+        if col not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
     conn.commit()
 
 
@@ -106,7 +115,7 @@ def _tri(v):
 
 def save_apartment(conn: sqlite3.Connection, *, title: str, text: str = "", url: str = "", location: str = "",
                    overrides: dict | None = None, who: str = "", preview: bool = False,
-                   search_id: int | None = None) -> tuple[int, bool]:
+                   search_id: int | None = None, page: str | None = None) -> tuple[int, bool]:
     """Read the ad, store it. Facts typed in by the user (overrides) win over facts read from the text.
     Returns (id, is_new). Re-sending the same ad updates it but keeps its status, who and note."""
     f: Facts = extract(title, text)
@@ -152,7 +161,7 @@ def save_apartment(conn: sqlite3.Connection, *, title: str, text: str = "", url:
     conn.commit()
     row = conn.execute("SELECT id FROM apartments WHERE source=? AND source_id=?", (source, sid)).fetchone()
     if search_id:
-        attach(conn, search_id, row["id"])
+        attach(conn, search_id, row["id"], page)
     return row["id"], not existed
 
 
@@ -253,51 +262,78 @@ def start_run(conn: sqlite3.Connection, search_id: int, mode: str = "manual") ->
     return cur.lastrowid
 
 
-def attach(conn: sqlite3.Connection, search_id: int, apt_id: int) -> None:
+def page_key(url: str) -> str:
+    """A results page, as one stable text: no #fragment, lower-case host, query parameters sorted."""
+    u = urlparse(url.split("#")[0])
+    q = "&".join(sorted(u.query.split("&"))) if u.query else ""
+    return urlunparse((u.scheme, u.netloc.lower(), u.path, "", q, ""))
+
+
+def attach(conn: sqlite3.Connection, search_id: int, apt_id: int, page: str | None = None) -> None:
     """A flat belongs to a search. Seen again in the latest run: it is listed again (gone mark removed)."""
     run = latest_run(conn, search_id)
     rid = run["id"] if run else None
     conn.execute(
-        """INSERT INTO apartment_hits (search_id, apartment_id, first_run, last_run, first_seen)
-           VALUES (?,?,?,?,?)
-           ON CONFLICT (search_id, apartment_id) DO UPDATE SET last_run=excluded.last_run, gone_at=NULL""",
-        (search_id, apt_id, rid, rid, _now()))
+        """INSERT INTO apartment_hits (search_id, apartment_id, first_run, last_run, first_seen, page)
+           VALUES (?,?,?,?,?,?)
+           ON CONFLICT (search_id, apartment_id) DO UPDATE SET last_run=excluded.last_run, gone_at=NULL,
+                                                              page=COALESCE(excluded.page, page)""",
+        (search_id, apt_id, rid, rid, _now(), page_key(page) if page else None))
     conn.commit()
 
 
+def add_run_page(conn: sqlite3.Connection, search_id: int, page: str) -> None:
+    """A results page was sent in the open run: flats last seen on it can now be judged at Finish."""
+    run = open_run(conn, search_id)
+    if run and page:
+        conn.execute("INSERT OR IGNORE INTO apartment_run_pages (run_id, page) VALUES (?,?)", (run["id"], page_key(page)))
+        conn.commit()
+
+
+def run_pages(conn: sqlite3.Connection, run_id: int) -> set[str]:
+    return {r[0] for r in conn.execute("SELECT page FROM apartment_run_pages WHERE run_id=?", (run_id,))}
+
+
+def unchecked_ids(conn: sqlite3.Connection, search_id: int, run_id: int, sources: set[str], pages: set[str]) -> set[int]:
+    """Listed flats this run neither saw nor could judge: their page was not sent (or they have no page)."""
+    out = set()
+    for r in conn.execute("""SELECT h.apartment_id, h.page, a.source FROM apartment_hits h JOIN apartments a ON a.id=h.apartment_id
+                             WHERE h.search_id=? AND h.gone_at IS NULL AND COALESCE(h.last_run,0)!=?""", (search_id, run_id)):
+        if r["source"] not in sources and r["page"] not in pages:
+            out.add(r["apartment_id"])
+    return out
+
+
 def finish_run(conn: sqlite3.Connection, run_id: int, sources: set[str] | None = None, per_source: list[dict] | None = None,
-               error: str | None = None) -> dict:
+               error: str | None = None, pages: set[str] | None = None) -> dict:
     """End a run. Flats of this search that were listed before but not seen in this run get 'No longer listed' with
-    the date. Only flats from `sources` are judged (a site that failed or was never searched proves nothing).
-    Nothing is ever deleted."""
+    the date. Only flats that were really checked are judged: those of an automatic `sources` that read fine, and
+    those last seen on a results page in `pages` (the pages sent in a manual run). Everything else stays listed and is
+    counted as "not checked". Nothing is ever deleted."""
     run = conn.execute("SELECT * FROM apartment_runs WHERE id=?", (run_id,)).fetchone()
     if not run:
         return {}
     sid = run["search_id"]
     now = _now()
-    gone = 0
-    if not error and sources:
-        q = ",".join("?" * len(sources))
-        gone = conn.execute(
-            f"""UPDATE apartment_hits SET gone_at=? WHERE search_id=? AND gone_at IS NULL AND COALESCE(last_run, 0) != ?
-                AND apartment_id IN (SELECT id FROM apartments WHERE source IN ({q}))""",
-            (now, sid, run_id, *sorted(sources))).rowcount
+    gone, unchecked = 0, 0
+    sources, pages = set(sources or ()), set(pages or ())
+    if not error:
+        left = unchecked_ids(conn, sid, run_id, sources, pages)
+        todo = [r[0] for r in conn.execute("SELECT apartment_id FROM apartment_hits WHERE search_id=? AND gone_at IS NULL "
+                                           "AND COALESCE(last_run,0)!=?", (sid, run_id))]
+        for apt_id in todo:
+            if apt_id not in left:
+                conn.execute("UPDATE apartment_hits SET gone_at=? WHERE search_id=? AND apartment_id=?", (now, sid, apt_id))
+                gone += 1
+        unchecked = len(left)
     seen = conn.execute("SELECT COUNT(*) FROM apartment_hits WHERE search_id=? AND last_run=?", (sid, run_id)).fetchone()[0]
     new = conn.execute("SELECT COUNT(*) FROM apartment_hits WHERE search_id=? AND first_run=?", (sid, run_id)).fetchone()[0]
-    conn.execute("UPDATE apartment_runs SET status=?, finished=?, seen=?, new=?, gone=?, sources=?, error=? WHERE id=?",
-                 ("error" if error else "done", now, seen, new, gone, json.dumps(per_source or [], ensure_ascii=False),
-                  error, run_id))
+    conn.execute("UPDATE apartment_runs SET status=?, finished=?, seen=?, new=?, gone=?, unchecked=?, sources=?, error=? WHERE id=?",
+                 ("error" if error else "done", now, seen, new, gone, unchecked,
+                  json.dumps(per_source or [], ensure_ascii=False), error, run_id))
     conn.execute("UPDATE apartment_searches SET last_run_at=? WHERE id=?", (now, sid))
     conn.commit()
-    return {"seen": seen, "new": new, "gone": gone}
-
-
-def run_sources_seen(conn: sqlite3.Connection, run_id: int) -> set[str]:
-    """Sites that sent at least one flat in this run: the only ones a manual finish may judge."""
-    rows = conn.execute(
-        "SELECT DISTINCT a.source FROM apartment_hits h JOIN apartments a ON a.id = h.apartment_id WHERE h.last_run=?",
-        (run_id,)).fetchall()
-    return {r[0] for r in rows}
+    return {"seen": seen, "new": new, "gone": gone, "unchecked": unchecked}
 
 
 def search_hits(conn: sqlite3.Connection, search_id: int) -> dict[int, dict]:
