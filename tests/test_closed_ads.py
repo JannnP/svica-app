@@ -97,3 +97,23 @@ def test_jobroom_keeps_end_date():
         "jobDescriptions": [{"languageIsoCode": "en", "title": "Cleaner", "description": "Cleaning."}],
         "location": {"city": "Bern"}}, "publication": {"startDate": "2026-11-26", "endDate": "2026-12-26"}}}
     assert parse_item(item).expires == "2026-12-26"
+
+
+def test_jobroom_tags_ads_with_the_group_they_were_found_under(monkeypatch):
+    from modules.jobs.sources.jobroom import JobRoom
+
+    def item(i):
+        return {"jobAdvertisement": {"id": i, "jobContent": {
+            "jobDescriptions": [{"languageIsoCode": "en", "title": "Helper", "description": "Help."}],
+            "location": {"city": "Bern"}}, "publication": {"startDate": "2026-11-26"}}}
+
+    class R:
+        def __init__(self, data): self.data = data
+        def json(self): return self.data
+
+    src = JobRoom()
+    monkeypatch.setattr(src, "post", lambda url, **kw: R([item("a"), item("b")]))
+    monkeypatch.setattr(src, "get", lambda url, **kw: R(item(url.rsplit("/", 1)[1])))
+    out = src.fetch(SearchQuery(occupations=["911"]), {"b"})
+    assert [l.source_id for l in out] == ["a"] and out[0].extra["isco"] == "911"
+    assert src.live_ids == {"a", "b"}          # the known ad counts as online too

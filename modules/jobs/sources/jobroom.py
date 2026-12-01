@@ -161,12 +161,15 @@ class JobRoom(Source):
             if isinstance(items, dict):  # tolerate a wrapped response
                 items = items.get("content") or items.get("results") or []
             new = []
+            group = codes[0]["value"] if codes else None   # the occupation group this search asked for (CH-ISCO-3)
             for item in items:
                 lst = parse_item(item)
                 if lst:
                     self.live_ids.add(lst.source_id)
                 if lst and lst.source_id not in seen and lst.source_id not in known_ids:
                     seen.add(lst.source_id)
+                    if group:
+                        lst.extra["isco"] = group   # found under this group: 9xx = elementary work = entry-level evidence
                     new.append(lst)
             per_search.append(new)
         if errors and not ok:
@@ -182,5 +185,7 @@ class JobRoom(Source):
                 full = parse_item(self.get(DETAIL.format(id=lst.source_id), headers={"Accept": "application/json"}).json())
             except Exception:  # noqa: BLE001 - keep the snippet if one ad cannot be read
                 full = None
+            if full and lst.extra.get("isco"):
+                full.extra["isco"] = lst.extra["isco"]   # the detail answer does not say which search found it
             out.append(full or lst)
         return out
