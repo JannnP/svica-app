@@ -257,6 +257,8 @@ h2 { font-size: var(--fs-section); margin: var(--space-5) 0 var(--space-3); }
   background: color-mix(in srgb, var(--c) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
 }
 .flash.error { --c: var(--danger); }
+.flash.success { --c: var(--good); font-weight: 600; }
+.flash.success::before { content: "✓"; margin-right: var(--space-2); }
 .warn { color: var(--danger); font-weight: 600; font-size: var(--fs-small); }
 
 /* Forms */
@@ -703,3 +705,10 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
   .words { grid-template-columns: 1fr; }
   .near input[type=text] { flex: 1 1 160px; width: auto; }
 }
+
+/* Jobs: Filters, Save pressed: spinner while the form is being saved */
+.btn.is-busy::before {
+  content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+  animation: btn-spin .7s linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }

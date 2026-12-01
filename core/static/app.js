@@ -2,7 +2,12 @@
 document.addEventListener("submit", (e) => {
   if (e.target.matches("[data-scan]")) return;  // scan forms are handled by the island below
   const btn = e.target.querySelector("button[data-busy]");
-  if (btn) { btn.disabled = true; btn.textContent = btn.dataset.busy; }
+  if (btn) { btn.dataset.idle = btn.textContent; btn.disabled = true; btn.classList.add("is-busy"); btn.textContent = btn.dataset.busy; }
+});
+// Back button restores the page from cache: undo the busy state so the button works again.
+addEventListener("pageshow", (e) => {
+  if (!e.persisted) return;
+  document.querySelectorAll("button.is-busy").forEach((b) => { b.disabled = false; b.classList.remove("is-busy"); b.textContent = b.dataset.idle; });
 });
 
 // Scan island: shows the background scan on every page. Scan buttons start it without leaving the page.

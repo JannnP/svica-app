@@ -213,13 +213,14 @@ def filters():
     conn = get_db()
     if request.method == "POST":
         f = request.form
+        old = prefs()
         chosen = f.getlist("cantons")
         set_setting(M, "cantons", None if (f.get("all_switzerland") or len(chosen) == len(CANTONS)) else chosen)
         set_setting(M, "near_town", f.get("near_town", "").strip())
         set_setting(M, "near_km", int(f.get("near_km") or 0))
-        set_setting(M, "skills", f.getlist("skills"))
+        skills = set(f.getlist("skills"))
+        set_setting(M, "skills", sorted(skills))
         set_setting(M, "show_hidden", bool(f.get("show_hidden")))
-        old = prefs()
         fams = set(f.getlist("families")) or set(families())
         set_setting(M, "families", None if fams == set(families()) else sorted(fams))
         set_setting(M, "jobroom_occupations", bool(f.get("jobroom_occupations")))
@@ -228,9 +229,14 @@ def filters():
         set_setting(M, "keywords", None if (not kws or kws == keywords_for(old["families"])) else kws)
         akws = [k.strip() for k in f.get("assisted_keywords", "").splitlines() if k.strip()]
         set_setting(M, "assisted_keywords", akws or DEFAULT_ASSISTED)
-        rescore_all(conn, set(f.getlist("skills")), fams)
-        flash("Filters saved. All ads were re-checked with your skills.", "info")
-        return redirect(url_for("jobs.index"))
+        msg = "Filters saved."
+        # Only skills and job types change how an ad is scored; places, words and the Hidden tab apply at once.
+        if skills != set(old["skills"]) or fams != set(old["families"]):
+            n = rescore_all(conn, skills, fams)
+            if n:
+                msg += f" {n} ads re-checked with your new skills and job types."
+        flash(msg, "success")
+        return redirect(url_for("jobs.filters"))
     by_lang: dict[str, list] = {}
     for code, c in CANTONS.items():
         by_lang.setdefault(c["lang"], []).append((code, c["name"]))

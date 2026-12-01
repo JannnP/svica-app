@@ -126,3 +126,11 @@ def test_new_assisted_links():
     assert src["coople"].search_urls(q) == [("Coople (hourly and temp work)", "https://www.coople.com/ch/en/workers/hospitality-jobs")]
     assert src["skijobs"].search_urls(q)[0] == ("kitchen", "https://www.skijobs.com/jobs/search?q=kitchen&l=Switzerland")
     assert len(src["bestskijobs"].search_urls(q)) == 1
+
+
+def test_filters_save_stays_on_page_and_confirms(client):
+    r = client.post("/jobs/filters", data={"all_switzerland": "1", "families": ["cleaning"], "near_km": "0"})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/jobs/filters")
+    html = client.get("/jobs/filters").get_data(as_text=True)
+    assert "Filters saved." in html and 'class="flash success"' in html
+    assert "<details class=\"fsec advanced\"" in html and " open" not in html.split("<details class=\"fsec advanced\"")[1].split(">")[0]

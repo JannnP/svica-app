@@ -103,7 +103,7 @@ def _now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
-def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResult) -> int:
+def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResult, commit: bool = True) -> int:
     """Insert or refresh a listing. Keeps the user's status; 'new' only on first sight."""
     reasons = json.dumps([asdict(r) for r in result.reasons], ensure_ascii=False)
     notes = json.dumps(result.notes, ensure_ascii=False)
@@ -128,7 +128,8 @@ def upsert_listing(conn: sqlite3.Connection, listing: Listing, result: MatchResu
          result.bucket, result.confidence, result.ad_language, reasons, flags,
          result.likelihood, result.tier, notes, now, now),
     )
-    conn.commit()
+    if commit:
+        conn.commit()
     row = conn.execute(
         "SELECT id FROM listings WHERE source = ? AND source_id = ?", (listing.source, listing.source_id)
     ).fetchone()
