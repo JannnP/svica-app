@@ -76,10 +76,11 @@ addEventListener("pageshow", (e) => {
     renderSites(st.sources || []);
     syncOpen();
     scanButtons().forEach((b) => {
+      if (!b.matches("[type=submit]")) return;
       if (!b.dataset.label) b.dataset.label = b.textContent;
-      b.disabled = running;
       b.textContent = running ? "Scanning…" : b.dataset.label;
     });
+    document.dispatchEvent(new CustomEvent("scan:state", { detail: { running } }));
     if (!running && !finished) return;
     const broken = st.broken || [];
     el.classList.toggle("is-running", running);
@@ -122,9 +123,9 @@ addEventListener("pageshow", (e) => {
     const form = e.target.closest("form[data-scan]");
     if (!form) return;
     e.preventDefault();
-    scanButtons().forEach((b) => { b.disabled = true; });
+    document.dispatchEvent(new CustomEvent("scan:state", { detail: { running: true } }));
     try {
-      const st = await (await fetch(form.action, { method: "POST", headers: { "X-Requested-With": "fetch" } })).json();
+      const st = await (await fetch(form.action, { method: "POST", headers: { "X-Requested-With": "fetch" }, body: new FormData(form) })).json();
       render(st);
     } catch (err) { /* the next poll shows the real state */ }
     poll();
@@ -250,5 +251,50 @@ document.addEventListener("toggle", (e) => {
     el.addEventListener("mouseenter", stop); el.addEventListener("mouseleave", start);
     el.addEventListener("focusin", stop); el.addEventListener("focusout", start);
     start();
+  });
+})();
+
+// Scan menu (split button): the arrow opens a list of sites grouped by type; the ticked sites are what a scan reads.
+(function () {
+  const forms = document.querySelectorAll("form.split");
+  if (!forms.length) return;
+  let running = false;
+
+  forms.forEach((form) => {
+    const toggle = form.querySelector(".split-toggle"), menu = form.querySelector(".scan-menu");
+    const sites = () => [...form.querySelectorAll("input[name=sources]")];
+    const count = form.querySelector(".scan-count");
+
+    function sync() {
+      const all = sites(), on = all.filter((i) => i.checked).length;
+      form.querySelectorAll(".scan-group").forEach((g) => {
+        const boxes = [...g.querySelectorAll("input[name=sources]")], n = boxes.filter((i) => i.checked).length;
+        const gb = g.querySelector(".js-group");
+        gb.checked = n === boxes.length; gb.indeterminate = n > 0 && n < boxes.length;
+      });
+      count.textContent = on + " of " + all.length + " selected";
+      form.querySelectorAll("[type=submit]").forEach((b) => { b.disabled = running || on === 0; });
+      toggle.disabled = running;
+    }
+    function setOpen(open) {
+      if (open) {
+        const r = toggle.getBoundingClientRect();
+        menu.style.setProperty("--menu-top", Math.round(r.bottom + 8) + "px");   // phones: the menu is fixed and full width
+      }
+      form.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open);
+    }
+    toggle.addEventListener("click", () => setOpen(!form.classList.contains("open")));
+    form.addEventListener("change", (e) => {
+      if (e.target.matches(".js-group")) {
+        e.target.closest(".scan-group").querySelectorAll("input[name=sources]").forEach((i) => { i.checked = e.target.checked; });
+      }
+      sync();
+    });
+    form.addEventListener("submit", () => setOpen(false));
+    document.addEventListener("click", (e) => { if (form.classList.contains("open") && !form.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && form.classList.contains("open")) { setOpen(false); toggle.focus(); } });
+    document.addEventListener("scan:state", (e) => { running = e.detail.running; sync(); });
+    sync();
   });
 })();

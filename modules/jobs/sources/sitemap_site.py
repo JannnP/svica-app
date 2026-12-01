@@ -29,7 +29,7 @@ from bs4 import BeautifulSoup
 from modules.jobs.facts import salary_from_jsonld
 from modules.jobs.models import Listing
 from modules.jobs.regions import CANTONS, resolve_place
-from modules.jobs.sources import USER_AGENT, SearchQuery, Source
+from modules.jobs.sources import USER_AGENT, SearchQuery, Source, guess_group
 from modules.jobs.sources.html_site import CONFIG, page_text, parse_ad
 
 FIRST_SCAN_ADS = 150  # ad pages read on a site's first scan (and the backlog of a site with thousands of ads)
@@ -348,6 +348,7 @@ class SitemapSite(Source):
         self.cfg = cfg
         self.id = cfg["id"]
         self.name = cfg["name"]
+        self.group = guess_group(cfg)
         self.homepage = cfg["homepage"]
         self.note = cfg.get("note", "")
         self.min_interval = cfg.get("min_interval", 1.0)

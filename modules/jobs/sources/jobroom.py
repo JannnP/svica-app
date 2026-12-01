@@ -133,6 +133,7 @@ def parse_item(item: dict) -> Listing | None:
 
 class JobRoom(Source):
     id = "jobroom"
+    group = "portals"
     name = "Job-Room (government)"
     mode = "auto"
     homepage = "https://www.job-room.ch"

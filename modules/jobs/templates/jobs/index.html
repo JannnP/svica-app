@@ -10,7 +10,7 @@
     </p>
   </div>
   <div class="bar jobs-toolbar">
-    <form method="post" action="{{ url_for('jobs.scan') }}" data-scan><button class="btn"{% if scan_island and scan_island.state.state == "running" %} disabled{% endif %}>Scan</button></form>
+    {% set scan_label = 'Scan' %}{% include '_scan_split.html' %}
     <a class="btn light" href="{{ url_for('jobs.filters') }}">Filters</a>
     <a class="btn light" href="{{ url_for('jobs.assisted') }}">jobs.ch &amp; more</a>
     <details class="menu-more">

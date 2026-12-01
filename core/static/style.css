@@ -927,3 +927,38 @@ a.chip:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {  /* opacity only: no slide, the underline just swaps */
   ::view-transition-group(tab-line) { animation-duration: 0s; }
 }
+
+/* Scan split button: [Scan | v]. The arrow opens the list of sites to scan, grouped by type. */
+.split { position: relative; display: inline-block; margin: 0; }
+.split-bar { display: inline-flex; }
+.split-main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split-toggle {
+  min-width: 40px; padding: 0 var(--space-3); border-top-left-radius: 0; border-bottom-left-radius: 0;
+  border-left: 1px solid color-mix(in srgb, #fff 40%, transparent);
+}
+.split-toggle .ico { transition: transform var(--dur) var(--ease); }
+.split.open .split-toggle .ico { transform: rotate(180deg); }
+.scan-menu {
+  position: absolute; z-index: 30; top: calc(100% + var(--space-2)); right: 0; width: min(380px, calc(100vw - 2 * var(--gutter)));
+  max-height: min(70dvh, 520px); overflow-y: auto; padding: var(--space-2) var(--space-4) var(--space-3);
+  background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-modal);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .22);
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+.split.open .scan-menu { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s; }
+@media (max-width: 760px) { .scan-menu { position: fixed; left: var(--gutter); right: var(--gutter); top: var(--menu-top, 120px); width: auto; } }
+.scan-group { border: 0; border-radius: 0; background: none; margin: 0; padding: var(--space-2) 0; min-width: 0; }
+.scan-group + .scan-group { border-top: 1px solid var(--line); }
+.scan-group legend { padding: 0; float: left; width: 100%; margin-bottom: var(--space-1); }
+.scan-group-head { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; min-height: 32px; }
+.scan-group-head b { font-size: var(--fs-caption); text-transform: uppercase; letter-spacing: var(--track-label); }
+.scan-group-hint { display: block; margin-left: 26px; font-size: var(--fs-caption); color: var(--muted); }
+.scan-site { clear: both; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-1); border-radius: var(--r-control); cursor: pointer; font-size: var(--fs-small); }
+.scan-site:hover { background: var(--panel-2); }
+.scan-site input, .scan-group-head input { accent-color: var(--focus); width: 16px; height: 16px; margin: 0; }
+.scan-site-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scan-site-status { font-size: var(--fs-caption); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scan-site-status.bad { color: var(--danger); font-weight: 600; }
+.scan-menu-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.scan-count { font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
