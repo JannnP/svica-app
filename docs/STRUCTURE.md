@@ -11,7 +11,7 @@ The one question every screen helps answer: **"Which jobs should I apply to toda
 
 - Tokens: one gutter (`--gutter`), spacing `--space-1..6`, radii by role (`--r-control/card/modal/pill`),
   type scale by role (`--fs-caption/small/body/title/section/display`), colours as semantic variables, light + dark.
-- Shell: left menu on desktop, sticky top bar under 760px. Each area keeps its colour (Jobs blue, Hidden jobs amber,
+- Shell: left menu on desktop, bottom tab bar (Home, Jobs, Hidden jobs) under 760px (Luka chose this 2026-12-01). Each area keeps its colour (Jobs blue, Hidden jobs amber,
   Apartments green) as `--accent` on `<body>`.
 - Components (reuse, don't invent new looks):
   - `.btn` primary (solid, **one per screen**), `.btn.light` secondary, `.btn.ghost` tertiary, `.btn.danger` destructive, `.btn.small`.

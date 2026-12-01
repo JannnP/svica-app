@@ -35,6 +35,28 @@ SEASONS = [
 ]
 
 
+def _short_date(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{d.day} {d:%b}"
+
+
+def _application_groups(apps: list[dict], today: date) -> list[dict]:
+    """Split applications into what needs doing now, what is waiting, and what got an answer."""
+    groups = {k: [] for k in ("due", "waiting", "replied")}
+    for a in apps:
+        sent, follow = date.fromisoformat(a["sent_on"]), date.fromisoformat(a["follow_up_on"])
+        a["sent_short"], a["follow_short"] = _short_date(a["sent_on"]), _short_date(a["follow_up_on"])
+        a["days_since"] = (today - sent).days
+        a["follow_in"] = (follow - today).days
+        a["is_email"] = "@" in (a.get("contact") or "")
+        groups["replied" if a["reply"] else "due" if a["follow_up_due"] else "waiting"].append(a)
+    return [
+        {"key": "due", "title": "Follow up now", "items": groups["due"]},
+        {"key": "waiting", "title": "Waiting for a reply", "items": groups["waiting"]},
+        {"key": "replied", "title": "Replied", "items": groups["replied"]},
+    ]
+
+
 def include_other() -> bool:
     return bool(get_setting(M, "include_french", False))
 
@@ -50,8 +72,8 @@ def index():
         ctx["hidden_count"] = hidden_count
         ctx["suggested"] = store.suggested_employers(conn) if tab == "hotel" else []
     elif tab == "applications":
-        ctx["applications"] = store.list_applications(conn)
-        ctx["employers"] = store.list_employers(conn, None, True)
+        ctx["groups"] = _application_groups(store.list_applications(conn), date.today())
+        ctx["employers"] = sorted(store.list_employers(conn, None, True), key=lambda e: e["name"].lower())
         ctx["letter"] = get_setting(M, "letter", DEFAULT_LETTER)
         ctx["today"] = date.today().isoformat()
     else:
