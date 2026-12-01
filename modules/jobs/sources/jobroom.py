@@ -22,7 +22,7 @@ SEARCH = BASE + "/jobadservice/api/jobAdvertisements/_search"
 DETAIL = BASE + "/jobadservice/api/jobAdvertisements/{id}"
 AD_URL = BASE + "/job-search/{id}"
 PAGE_SIZE = 100
-MAX_DETAILS_PER_SCAN = 100  # full-text requests per scan; the rest come in the next scan
+MAX_DETAILS_PER_SCAN = 150  # full-text requests per scan; the rest come in the next scan
 FIRST_SCAN_FACTOR = 2       # the first scan has 30 days of ads to read: twice the full-text budget
 
 
@@ -182,8 +182,9 @@ class JobRoom(Source):
         for i in range(max((len(x) for x in per_search), default=0)):
             order += [x[i] for x in per_search if i < len(x)]
         out = []
-        limit = MAX_DETAILS_PER_SCAN * (1 if known_ids else FIRST_SCAN_FACTOR)
-        for lst in order[:min(limit, query.max_per_source)]:
+        limit = min(MAX_DETAILS_PER_SCAN * (1 if known_ids else FIRST_SCAN_FACTOR), query.max_per_source)
+        self.backlog = max(0, len(order) - limit)
+        for lst in order[:limit]:
             try:
                 full = parse_item(self.get(DETAIL.format(id=lst.source_id), headers={"Accept": "application/json"}).json())
             except Exception:  # noqa: BLE001 - keep the snippet if one ad cannot be read

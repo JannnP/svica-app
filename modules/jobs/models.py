@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Optional
@@ -197,7 +198,43 @@ def list_listings(conn: sqlite3.Connection, buckets: set[str] | None = None,
         d["notes"] = json.loads(d.get("notes") or "[]")
         d["facts"] = json.loads(d.get("facts") or "{}")
         rows.append(d)
-    return rows
+    return collapse_duplicates(rows)
+
+
+_NOISE = re.compile(r"\([^)]*\)|\b\d{1,3}\s*(?:-\s*\d{1,3}\s*)?%|\b[mwfdi](?:\s*[/|*:]\s*[mwfdi])+\b|[^a-z0-9äöüéèàç ]", re.I)
+
+
+def _dup_key(r: dict) -> tuple | None:
+    """Same company + same job title + same town = the same vacancy shown on two sites. None = too vague to compare."""
+    company = _NOISE.sub(" ", (r.get("company") or "").lower())
+    title = _NOISE.sub(" ", (r.get("title") or "").lower())
+    company, title = " ".join(company.split()), " ".join(title.split())
+    place = " ".join(_NOISE.sub(" ", (r.get("location") or "").lower()).split())
+    if len(company) < 3 or len(title) < 4 or "staffing" in company or not place:
+        return None
+    return (company, title, place)
+
+
+def collapse_duplicates(rows: list[dict]) -> list[dict]:
+    """Keep one card per vacancy found on several sites. The first row wins (rows arrive best-first); the ones it
+    hides are named in `also_on`. Ads you saved or applied to are never hidden."""
+    seen: dict[tuple, dict] = {}
+    out = []
+    for r in rows:
+        key = _dup_key(r)
+        keep = r.get("status") in ("saved", "applied")
+        if key is None or keep:
+            out.append(r)
+            continue
+        first = seen.get(key)
+        if first is None or first["source"] == r["source"]:
+            seen.setdefault(key, r)
+            out.append(r)
+        else:
+            first.setdefault("also_on", [])
+            if r["source"] not in first["also_on"]:
+                first["also_on"].append(r["source"])
+    return out
 
 
 def count_by_bucket(conn: sqlite3.Connection, cantons: set[str] | None = None) -> dict[str, int]:

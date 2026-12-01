@@ -53,6 +53,7 @@ class Source:
     def __init__(self) -> None:
         self._last = 0.0
         self.live_ids: set[str] | None = None  # set by fetch(): ids online now, known ones included
+        self.backlog = 0  # set by fetch(): new ads found but left for the next scan (the scan's cap was reached)
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "en,de;q=0.8,fr;q=0.6"})
 

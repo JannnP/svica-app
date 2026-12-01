@@ -33,7 +33,7 @@ from modules.jobs.sources import USER_AGENT, SearchQuery, Source, guess_group
 from modules.jobs.sources.html_site import CONFIG, page_text, parse_ad
 
 FIRST_SCAN_ADS = 150  # ad pages read on a site's first scan (and the backlog of a site with thousands of ads)
-MAX_NEW_ADS_PER_SCAN = 30     # default ad pages per site per scan (sites.json can change it)
+MAX_NEW_ADS_PER_SCAN = 40     # default ad pages per site per scan (sites.json can change it)
 SITEMAP_CACHE_SECONDS = 6 * 3600
 _SITEMAP_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
 
@@ -436,13 +436,16 @@ class SitemapSite(Source):
 
     def fetch(self, query: SearchQuery, known_ids: set[str]) -> list[Listing]:
         budget = self.cfg.get("max_new_per_scan")
-        if budget is None:   # no limit set for this site: 30 a scan normally, 150 while the first scan works off the backlog
-            budget = FIRST_SCAN_ADS if not known_ids else MAX_NEW_ADS_PER_SCAN
+        if budget is None:   # no limit set: 150 a scan while the site is still being worked off (fewer than 150 ads stored), then 40
+            budget = FIRST_SCAN_ADS if len(known_ids) < FIRST_SCAN_ADS else MAX_NEW_ADS_PER_SCAN
         budget = min(budget, query.max_per_source)
         wanted = set(query.cantons or [])
         out, failures = [], 0
-        for url, sid, guess in self.plan(query, known_ids):
+        self.backlog = 0
+        todo = self.plan(query, known_ids)
+        for i, (url, sid, guess) in enumerate(todo):
             if len(out) >= budget:
+                self.backlog = len(todo) - i
                 break
             if not self.allowed(url):
                 continue

@@ -397,6 +397,7 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 .isl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .isl-note { font-size: var(--fs-caption); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .isl-note b { color: var(--text); }
+.isl-cap { color: var(--warn, var(--muted)); font-weight: 600; }
 li[data-status="done"] .isl-state { color: var(--good); }
 li[data-status="error"] .isl-state, li[data-status="error"] .isl-note { color: var(--danger); }
 li[data-status="running"] .isl-state { color: var(--focus); }
