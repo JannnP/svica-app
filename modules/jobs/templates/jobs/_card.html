@@ -24,6 +24,7 @@
     <h3>
       <a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title_en or r.title }}</a>
       {% if r.is_new %}<span class="badge new">New</span>{% endif %}
+      {% if r.closed_at %}<span class="badge status" title="The site no longer lists this ad">Closed</span>{% endif %}
       {% if r.scam_flags %}<span class="badge danger">Check for scam</span>{% endif %}
       {% if show_bucket %}
         {% if r.bucket == 'hidden' %}<span class="badge hidden">Hidden</span>
@@ -49,6 +50,10 @@
     </div>
     {% else %}
     <div class="phrases"><span class="muted">No language or experience wording found. Read the ad to be sure.</span></div>
+    {% endif %}
+
+    {% if r.fact_chips %}
+    <div class="facts">{% for c in r.fact_chips %}<span class="fact {{ c.tone }}" title="{{ c.kind }}">{{ c.label }}</span>{% endfor %}</div>
     {% endif %}
 
     {% if locs %}

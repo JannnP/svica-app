@@ -23,6 +23,7 @@ DETAIL = BASE + "/jobadservice/api/jobAdvertisements/{id}"
 AD_URL = BASE + "/job-search/{id}"
 PAGE_SIZE = 100
 MAX_DETAILS_PER_SCAN = 100  # full-text requests per scan; the rest come in the next scan
+FIRST_SCAN_FACTOR = 2       # the first scan has 30 days of ads to read: twice the full-text budget
 
 
 def _clean(text: str | None) -> str:
@@ -77,6 +78,14 @@ def language_skill_phrase(code: str, level: str) -> str:
     return f"[Job-Room language field] {phrase}." if phrase else ""
 
 
+def _pct(v) -> int | None:
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        return None
+    return n if 0 < n <= 100 else None
+
+
 def parse_item(item: dict) -> Listing | None:
     ad = item.get("jobAdvertisement") or item
     ad_id = ad.get("id")
@@ -105,10 +114,20 @@ def parse_item(item: dict) -> Listing | None:
         lon = float(coords.get("lon")) if coords.get("lon") is not None else None
     except (TypeError, ValueError):
         lat = lon = None
+    emp = content.get("employment") or {}
+    extra = {k: v for k, v in {
+        "short_employment": bool(emp.get("shortEmployment")) or None,
+        "permanent": bool(emp.get("permanent")) or None,
+        "immediately": bool(emp.get("immediately")) or None,
+        "start_date": emp.get("startDate"),
+        "end_date": emp.get("endDate"),
+        "workload_min": _pct(emp.get("workloadPercentageMin")),
+        "workload_max": _pct(emp.get("workloadPercentageMax")),
+    }.items() if v}
     return Listing(
         source="jobroom", source_id=str(ad_id), title=title or "(no title)", company=company,
         location=city, canton=loc.get("cantonCode"), text=text, url=AD_URL.format(id=ad_id),
-        posted=pub, lat=lat, lon=lon,
+        posted=pub, lat=lat, lon=lon, expires=(ad.get("publication") or {}).get("endDate"), extra=extra,
     )
 
 
@@ -121,6 +140,7 @@ class JobRoom(Source):
 
     def fetch(self, query: SearchQuery, known_ids: set[str]) -> list[Listing]:
         seen: set[str] = set()
+        self.live_ids = set()  # every ad the searches listed, known ones too (not complete: newest 100 per search)
         per_search: list[list[Listing]] = []
         searches: list[tuple[list[str], list[dict]]] = []
         # Job-Room only serves the first PAGE_SIZE results of a search (page 1 answers 412), so each
@@ -142,10 +162,15 @@ class JobRoom(Source):
             if isinstance(items, dict):  # tolerate a wrapped response
                 items = items.get("content") or items.get("results") or []
             new = []
+            group = codes[0]["value"] if codes else None   # the occupation group this search asked for (CH-ISCO-3)
             for item in items:
                 lst = parse_item(item)
+                if lst:
+                    self.live_ids.add(lst.source_id)
                 if lst and lst.source_id not in seen and lst.source_id not in known_ids:
                     seen.add(lst.source_id)
+                    if group:
+                        lst.extra["isco"] = group   # found under this group: 9xx = elementary work = entry-level evidence
                     new.append(lst)
             per_search.append(new)
         if errors and not ok:
@@ -156,10 +181,13 @@ class JobRoom(Source):
         for i in range(max((len(x) for x in per_search), default=0)):
             order += [x[i] for x in per_search if i < len(x)]
         out = []
-        for lst in order[:min(MAX_DETAILS_PER_SCAN, query.max_per_source)]:
+        limit = MAX_DETAILS_PER_SCAN * (1 if known_ids else FIRST_SCAN_FACTOR)
+        for lst in order[:min(limit, query.max_per_source)]:
             try:
                 full = parse_item(self.get(DETAIL.format(id=lst.source_id), headers={"Accept": "application/json"}).json())
             except Exception:  # noqa: BLE001 - keep the snippet if one ad cannot be read
                 full = None
+            if full and lst.extra.get("isco"):
+                full.extra["isco"] = lst.extra["isco"]   # the detail answer does not say which search found it
             out.append(full or lst)
         return out

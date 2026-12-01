@@ -145,7 +145,7 @@ def test_cefr_level_applies_to_every_language_in_the_clause():
 
 def test_german_adjectives_are_hard():
     for line in ("Sehr gute Deutschkenntnisse", "Fliessend Deutsch", "Verhandlungssicheres Deutsch",
-                 "Good German skills", "Allemand courant", "Einwandfreies Deutsch in Wort und Schrift"):
+                 "Allemand courant", "Einwandfreies Deutsch in Wort und Schrift"):
         r = score(ad(f"Kitchen helper wanted. {line}. No experience needed. English speaking team.",
                      title="Kitchen helper"), set())
         assert r.bucket == "hidden", line
@@ -193,7 +193,9 @@ def test_guest_experience_wording_is_not_a_requirement():
 
 def test_jobroom_experience_field_is_hard_without_no_experience_phrase():
     text = "Wir suchen eine Küchenhilfe. English speaking team.\n[Job-Room experience field] More than 1 year of experience."
-    assert score(ad(text, title="Küchenhilfe"), set()).bucket == "hidden"
+    r = score(ad(text, title="Küchenhilfe"), set())     # "more than 1 year" in an entry-level job: Long shot, not hidden
+    assert r.bucket == "possible" and any(x.group == "experience" and x.effect == "cap" for x in r.reasons)
+    assert score(ad(text.replace("1 year", "3 years"), title="Küchenhilfe"), set()).bucket == "hidden"
     text2 = text.replace("English speaking team.", "English speaking team. Keine Erfahrung nötig.")
     assert score(ad(text2, title="Küchenhilfe"), set()).bucket == "good"
 

@@ -45,6 +45,8 @@ class Signals:
     missing_skills: list[str] = field(default_factory=list)   # small skills asked for that you have not ticked
     thin: bool = False                    # the ad text is very short, so requirements may be missing
     scam: bool = False
+    entry_isco: bool = False              # Job-Room listed the ad under an elementary-occupation group (9xx)
+    soft_hits: list[str] = field(default_factory=list)  # requirements that would have hidden the ad but need not: experience, german, french, foreign_ad, whatsapp
 
 
 @lru_cache(maxsize=None)
@@ -80,7 +82,7 @@ def rate(sig: Signals, title: str, text: str, bucket: str) -> tuple[int, str, li
         add(w["german_low"], "Only basic German asked for")
     if sig.german_soft and not sig.german_low:
         add(w["german_soft"], "German is only a plus")
-    if sig.ad_lang == "de" and not (sig.english_ok or sig.german_low or sig.german_soft):
+    if sig.ad_lang == "de" and not (sig.english_ok or sig.german_low or sig.german_soft or "german" in sig.soft_hits):
         if customer:
             add(w["german_unknown_customer"], "In German, job with customers: German probably needed")
         elif back:
@@ -104,6 +106,16 @@ def rate(sig: Signals, title: str, text: str, bucket: str) -> tuple[int, str, li
     if sig.soft_experience:
         add(max(w["soft_experience_cap"], w["soft_experience"] * sig.soft_experience),
             "Experience is a plus, so experienced people will apply too")
+
+    SOFT_NOTES = {
+        "experience_unclear": "Asks for some experience, but it is an entry-level job: worth a try",
+        "german": "Asks for German beyond A2, but the job has little talking: worth a try",
+        "french": "Mentions French in a German-speaking or bilingual area",
+        "foreign_ad": "Ad is not in German or English, but the job has little talking",
+        "whatsapp": "Applies by WhatsApp or Telegram: check the employer first",
+    }
+    for kind in dict.fromkeys(sig.soft_hits):
+        add(w[f"soft_{kind}"], SOFT_NOTES[kind])
 
     # --- other ---------------------------------------------------------------------------
     for skill in sig.missing_skills:

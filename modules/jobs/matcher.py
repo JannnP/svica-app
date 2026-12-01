@@ -17,8 +17,10 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from modules.jobs.likelihood import Signals, rate
+from modules.jobs import facts
+from modules.jobs.likelihood import Signals, load_weights, rate
 from modules.jobs.models import Listing, MatchResult, Reason
+from modules.jobs.regions import CANTONS
 
 RULES_DIR = Path(__file__).resolve().parent / "rules"
 FLAGS = re.IGNORECASE
@@ -97,7 +99,8 @@ def load_rules() -> dict:
         "entry": {fam: comp(pats) for fam, pats in entry.items() if not fam.startswith("_")},
         # small skills and scams
         "skills": [(s["id"], s["label"], comp(s["patterns"]), bool(s.get("experience"))) for s in skills["skills"]],
-        "scam": [(f["label"], comp(f["patterns"])) for f in scam["flags"]],
+        "scam": [(f["label"], comp(f["patterns"])) for f in scam["flags"] if not f.get("weak")],
+        "scam_weak": [(f["label"], comp(f["patterns"])) for f in scam["flags"] if f.get("weak")],
     }
 
 
@@ -237,6 +240,24 @@ def _first(patterns, text: str):
 def _chip(unit: str) -> str:
     unit = re.sub(r"\s+", " ", unit).strip()
     return unit if len(unit) <= CHIP_LEN else unit[:CHIP_LEN].rstrip() + "…"
+
+
+# Experience wording that stays a hard requirement even in an entry-level job: years, "several years", "proven", "required".
+HARD_EXP = re.compile(r"\d+\s*\+?\s*(-\s*\d+\s*)?(years?|yrs|jahre?n?|ans?|années?|monate?n?|mois)\b|mehrjährig\w*|langjährig\w*|"
+                      r"several years|plusieurs années|einschlägig\w*|fundiert\w*|solide|proven|track record|extensive|"
+                      r"substantial|confirmée|avérée|significative|(erfahrung|experience|expérience) (ist |is |wird )?"
+                      r"(erforderlich|required|mandatory|a must|essential|exigée|requise|zwingend|vorausgesetzt|unabdingbar)|"
+                      r"(zwingend|unbedingt|must have|exigé)\w*|"
+                      r"(suchen wir|we are looking for|nous recherchons|wir suchen)[^.]{0,40}\b(erfahrene\w*|experienced|"
+                      r"expérimenté\w*|gelernte\w*|qualifizierte\w*)", FLAGS)
+# German strength that stays a hard requirement even where little talking is needed
+VERY_STRONG_DE = re.compile(r"kein problem|no problem|pas de probl|sprichst und schreibst|parles et écris|speak and write|"
+                            r"(written|spoken) and (spoken|written)|flie(ss|ß)end|fluent|verhandlungssicher|muttersprach\w*|mother tongue|native|perfekt|perfect|excellent|"
+                            r"ausgezeichnet|hervorragend|sehr gut|very good|\bc[12]\b|\bb2\b|business|wort und schrift|courant|"
+                            r"couramment|ma[iî]trise|parfait", FLAGS)
+# Job-Room occupation groups (CH-ISCO-3, 9xx = elementary work) -> job family, as entry-level evidence
+ISCO_FAMILY = {"911": "cleaning", "921": "agriculture", "931": "construction", "932": "factory", "933": "warehouse",
+               "941": "hospitality", "962": "general"}
 
 
 ALTERNATIVE = re.compile(r"\b(ou|oder|or|sinon|otherwise)\b", FLAGS)
@@ -379,6 +400,20 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
                 add("title", f"Entry-level job: {m.group(0).strip()}", "ok")
                 break
 
+    isco = str((listing.extra or {}).get("isco") or "")
+    if not skilled and not entry_title and ISCO_FAMILY.get(isco) and (families is None or ISCO_FAMILY[isco] in families):
+        entry_title = True
+        sig.entry_family = ISCO_FAMILY[isco]
+        sig.entry_isco = True
+        add("title", "Entry-level job: Job-Room lists it as elementary work", "ok")
+    w = load_weights()
+    customer = bool(w["customer_facing"].search(title))
+    back = bool(w["back_of_house"].search(title)) or sig.entry_family in w["tiers"]["back_of_house_families"]
+    entry_job = entry_title and not skilled
+    little_talk = back and not customer          # cleaning, kitchen back office, warehouse: German matters less
+    region = CANTONS.get(listing.canton or "", {}).get("lang")
+    french_soft_ok = ad_lang == "de" or region in ("de", "bi")   # plain "French" in a German ad or area: not a must
+
     preview = is_preview(listing)
     if preview:
         add("preview", PREVIEW_PHRASE, "cap")
@@ -422,7 +457,8 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
                 english_ok = True
                 add("language", clause, "ok")  # "Good English or German skills": English alone is enough
                 continue
-            g_low = _language_clause(clause, req_ctx, chip, rules, add, soft_all, german_soft)
+            g_low = _language_clause(clause, req_ctx, chip, rules, add, soft_all, german_soft,
+                                     lenient_de=little_talk, fr_soft_ok=french_soft_ok, soft_hits=sig.soft_hits)
             german_low = german_low or g_low
 
             # small skills the user can tick ---------------------------------------------
@@ -439,7 +475,11 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
                     if is_exp:
                         sig.soft_experience += 1
                 elif is_exp and req_ctx:
-                    add("experience", chip, "problem")
+                    if entry_job and not HARD_EXP.search(clause):
+                        add("experience", chip, "cap")
+                        sig.soft_hits.append("experience_unclear")
+                    else:
+                        add("experience", chip, "problem")
                 else:
                     add("skill", f"{m.group(0).strip()} (asks for: {label})", "cap")
                     if label not in sig.missing_skills:
@@ -464,7 +504,13 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
                 exp = mentions  # outside requirement context a softened mention is still worth showing
             if exp and (soft_all or all(_softened(clause, m.start(), rules) for m in exp)):
                 sig.soft_experience += 1
-            _judge("experience", exp, clause, chip, rules, add, soft_all)
+            if exp and entry_job and not HARD_EXP.search(clause) and \
+                    not (soft_all or all(_softened(clause, m.start(), rules) for m in exp)):
+                # some experience asked, but the job is entry-level: an unclear point, not a wall
+                add("experience", chip, "cap")
+                sig.soft_hits.append("experience_unclear")
+            else:
+                _judge("experience", exp, clause, chip, rules, add, soft_all)
 
             # specialist knowledge and professional tools (requirement context only) ------
             if req_ctx and not forced:
@@ -475,12 +521,19 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
 
     # --- Job-Room structured experience field ------------------------------------------
     if jobroom_exp and not beginner:
-        add("experience", f"Job-Room: {jobroom_exp}", "problem")
+        if entry_job and "1 year" in jobroom_exp and "3" not in jobroom_exp:
+            add("experience", f"Job-Room: {jobroom_exp}", "cap")
+            sig.soft_hits.append("experience_unclear")
+        else:
+            add("experience", f"Job-Room: {jobroom_exp}", "problem")
 
     # --- Scams ------------------------------------------------------------------------
     scam_flags = [label for label, pats in rules["scam"] if any(p.search(full) for p in pats)]
     if scam_flags:
         add("scam", "Scam warning signs: never a Good match", "cap")
+    elif any(p.search(full) for _, pats in rules["scam_weak"] for p in pats):
+        # WhatsApp alone is common with small hotels and cleaning firms: a note and a small penalty, not a scam
+        sig.soft_hits.append("whatsapp")
 
     # --- Bucket -----------------------------------------------------------------------
     lang_ok = ad_lang == "en" or english_ok or german_low
@@ -490,7 +543,11 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
         if ad_lang in ("fr", "it"):
             # The user speaks no French (or Italian): an ad written in it that never says English is enough needs it.
             name = {"fr": "French", "it": "Italian"}[ad_lang]
-            add("ad_language", f"Ad is in {name}: {name} almost certainly needed", "problem")
+            if entry_job and little_talk and not any(r.effect == "problem" for r in reasons):
+                add("ad_language", f"Ad is in {name}: {name} probably useful, little talking in this job", "cap")
+                sig.soft_hits.append("foreign_ad")
+            else:
+                add("ad_language", f"Ad is in {name}: {name} almost certainly needed", "problem")
         elif ad_lang == "de" and not any(r.effect == "problem" for r in reasons):
             add("ad_language", "Ad is in German: level not stated" +
                 (" (only mentions English skills)" if english_mention else ""), "cap")
@@ -499,10 +556,15 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
     if not has_problem and not entry:
         add("experience", "Not clearly an entry-level job", "cap")
 
-    caps = any(r.effect == "cap" for r in reasons)
+    # A German ad for a job with little talking that says outright "no experience needed" is a good match even
+    # though it never names a German level: nobody asks for German at an interview for a dishwasher, and the
+    # German-ad penalty in the score still applies.
+    benign_german = ad_lang == "de" and little_talk and beginner and not german_soft
+    caps = any(r.effect == "cap" and not (benign_german and r.group == "ad_language") for r in reasons)
+    caps = caps or "whatsapp" in sig.soft_hits   # not a scam, but "check the employer first" is no Good match
     if has_problem:
         bucket, confidence = "hidden", "high"
-    elif entry and lang_ok and not caps:
+    elif entry and (lang_ok or benign_german) and not caps:
         bucket = "good"
         confidence = "high" if beginner else "medium"
     else:
@@ -526,15 +588,18 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
             bucket, confidence = "hidden", "medium"
             worst = ", ".join([n.lower() for p, n in sorted(notes) if p < 0][:2])
             add("likelihood", f"Very unlikely: {worst}"[:CHIP_LEN + 20], "problem")
+    ad_facts = facts.extract(listing.title, listing.text, {**listing.extra, "expires": listing.expires})
     return MatchResult(bucket=bucket, confidence=confidence, reasons=reasons, ad_language=ad_lang, scam_flags=scam_flags,
-                       likelihood=points, tier=tier, notes=[n for _, n in notes])
+                       likelihood=points, tier=tier, notes=[n for _, n in notes], facts=ad_facts)
 
 
 def _language_clause(clause: str, req_ctx: bool, chip: str, rules, add, soft_all: bool = False,
-                     german_soft: list | None = None) -> bool:
+                     german_soft: list | None = None, lenient_de: bool = False, fr_soft_ok: bool = False,
+                     soft_hits: list | None = None) -> bool:
     """Checks German/French/English wording in one clause. Returns True if German is stated at A1/A2.
     Clauses where German is only a plus are appended to german_soft."""
     german_soft = [] if german_soft is None else german_soft
+    soft_hits = [] if soft_hits is None else soft_hits
     has_de = bool(rules["german"].search(clause))
     has_fr = bool(rules["french"].search(clause))
     fr_word = rules["french_problem"].search(clause)
@@ -559,11 +624,17 @@ def _language_clause(clause: str, req_ctx: bool, chip: str, rules, add, soft_all
             if LEVELS.index(level) <= LEVELS.index(GERMAN_MAX):
                 german_low = True
                 add("language", clause, "ok")
+            elif lenient_de and level == "B1":   # B1 in a job with little talking: a long shot, not a wall
+                add("language", chip, "cap")
+                soft_hits.append("german")
             else:
                 add("language", chip, "problem")
         elif basic:
             german_low = True
             add("language", clause, "ok")
+        elif (strong or required) and lenient_de and not VERY_STRONG_DE.search(clause):
+            add("language", chip, "cap")   # "gute Deutschkenntnisse" for a cleaner or dishwasher
+            soft_hits.append("german")
         elif strong or required:
             add("language", chip, "problem")
         elif req_ctx:
@@ -581,6 +652,9 @@ def _language_clause(clause: str, req_ctx: bool, chip: str, rules, add, soft_all
                 add("language", chip, "problem")
         elif basic:
             add("language", clause, "ok")
+        elif fr_soft_ok and not strong and not required:
+            add("language", chip, "cap")   # plain "Französischkenntnisse" next to a German ad: not stated as a must
+            soft_hits.append("french")
         elif strong or required or req_ctx:
             add("language", chip, "problem")
     return german_low

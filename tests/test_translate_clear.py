@@ -6,7 +6,7 @@ from modules.jobs.models import Listing, clear_results, init_db, list_listings, 
 from modules.jobs.scan import store_listings
 
 GERMAN_AD = Listing("jobroom", "de1", "Küchenhilfe gesucht", "Hotel Alpenblick", "Zermatt", "VS",
-                    "Wir suchen eine Küchenhilfe.\nGute Deutschkenntnisse sind Voraussetzung.", "http://x")
+                    "Wir suchen eine Küchenhilfe.\nFliessende Deutschkenntnisse sind Voraussetzung.", "http://x")
 
 
 @pytest.fixture
@@ -135,6 +135,6 @@ def test_title_clean_up_and_glossary(conn, monkeypatch):
 def test_german_level_chip_not_added_to_hidden_ads():
     from modules.jobs.matcher import score
 
-    r = score(Listing("t", "1", "Küchenhilfe", "C", "Bern", "BE", "Wir suchen dich. Deutsch B1 erforderlich.", "u"), set())
+    r = score(Listing("t", "1", "Küchenhilfe", "C", "Bern", "BE", "Wir suchen dich. Deutsch C1 erforderlich.", "u"), set())
     assert r.bucket == "hidden"
     assert not any(x.phrase.startswith("Ad is in German") for x in r.reasons)

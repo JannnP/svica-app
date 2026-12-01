@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from modules.jobs.matcher import score
-from modules.jobs.models import mark_all_seen, record_source_run, upsert_listing
+from modules.jobs.models import close_expired, mark_all_seen, record_source_run, refresh_live, upsert_listing
 from modules.jobs.regions import resolve_place
 from modules.jobs.sources import SearchQuery, Source
 
@@ -116,11 +116,14 @@ def run_scan(conn: sqlite3.Connection, sources: list[Source], skills: set[str], 
             continue
         if progress:
             progress("start", src, None)
+        src.live_ids = None
         known = {r["source_id"] for r in conn.execute("SELECT source_id FROM listings WHERE source=?", (src.id,))}
         try:
             listings = src.fetch(query, known)
             n_new = store_listings(conn, listings, skills, families)
-            report.per_source[src.id] = {"name": src.name, "count": len(listings), "new": n_new, "error": None}
+            live = refresh_live(conn, src.id, src.live_ids, src.live_complete) if src.live_ids else {"closed": 0}
+            report.per_source[src.id] = {"name": src.name, "count": len(listings), "new": n_new, "error": None,
+                                         "closed": live["closed"]}
             report.new += n_new
             record_source_run(conn, src.id, len(listings), None)
         except Exception as exc:  # noqa: BLE001 - any failure of one site is reported, not raised
@@ -129,6 +132,7 @@ def run_scan(conn: sqlite3.Connection, sources: list[Source], skills: set[str], 
             record_source_run(conn, src.id, 0, msg)
         if progress:
             progress("done", src, report.per_source[src.id])
+    close_expired(conn)
     return report
 
 
@@ -140,7 +144,8 @@ def rescore_all(conn: sqlite3.Connection, skills: set[str], families: set[str] |
     bits = []
     for r in rows:
         lst = Listing(r["source"], r["source_id"], r["title"], r["company"] or "", r["location"] or "",
-                      r["canton"], r["text"] or "", r["url"] or "", r["posted"], None, r["lat"], r["lon"])
+                      r["canton"], r["text"] or "", r["url"] or "", r["posted"], None, r["lat"], r["lon"],
+                      expires=r["expires"], extra=json.loads(r["extra"] or "{}"))
         res = score(lst, skills, families)
         upsert_listing(conn, lst, res, commit=False)  # one commit at the end: a commit per ad is slow on disk
         bits.append((res.ad_language, lst.title, res.reasons))

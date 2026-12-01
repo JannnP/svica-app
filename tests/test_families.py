@@ -88,6 +88,10 @@ def test_jobroom_experience_field_becomes_a_line():
         "occupations": [{"workExperience": "MORE_THAN_1_YEAR"}]}}}
     lst = parse_item(item)
     assert "[Job-Room experience field] More than 1 year of experience." in lst.text
+    # an entry-level title with only "more than 1 year": an unclear point (Long shot), not a wall
+    r = score(lst, set())
+    assert r.bucket == "possible" and any(x.group == "experience" and x.effect == "cap" for x in r.reasons)
+    lst.text = lst.text.replace("More than 1 year", "More than 3 years")
     assert score(lst, set()).bucket == "hidden"
 
 
@@ -114,7 +118,7 @@ def test_full_text_budget_is_shared_between_searches(monkeypatch):
     monkeypatch.setattr(jr, "MAX_DETAILS_PER_SCAN", 4)
     monkeypatch.setattr(src, "post", lambda url, **kw: _Resp(answers.pop(0)))
     monkeypatch.setattr(src, "get", lambda url, **kw: _Resp(None))
-    out = src.fetch(SearchQuery(keywords=[], occupations=["911", "933"]), set())
+    out = src.fetch(SearchQuery(keywords=[], occupations=["911", "933"]), {"older"})
     assert [l.source_id for l in out] == ["a0", "b0", "a1", "b1"]
 
 

@@ -87,6 +87,10 @@ def test_list_ending_in_a_plus_softens_the_whole_list():
 
 def test_list_ending_in_other_languages_a_plus_keeps_german_hard():
     r = score(ad("Your profile\nGute Deutschkenntnisse, weitere Sprachen von Vorteil", title="Kitchen helper"), set())
+    # "Gute Deutschkenntnisse" for a kitchen helper: not rescued by the "plus" that belongs to other languages,
+    # but a Long shot with the reason shown rather than a wall; for a job with customers it stays hidden
+    assert r.bucket == "possible" and any(x.group == "language" and x.effect == "cap" for x in r.reasons)
+    r = score(ad("Your profile\nGute Deutschkenntnisse, weitere Sprachen von Vorteil", title="Waiter"), set())
     assert r.bucket == "hidden"
 
 

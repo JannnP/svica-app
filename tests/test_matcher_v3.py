@@ -45,6 +45,10 @@ def test_if_possible_after_does_not_soften():
     for line in ("Experience in a hotel, if possible", "Erfahrung in der Gastronomie wenn möglich",
                  "Expérience en restauration si possible"):
         r = score(ad(f"Your profile\n{line}\nEnglish speaking team", title="Kitchen helper"), set())
+        # "if possible" does not make it a plus: still asked for. For an entry-level job that is an unclear point
+        # (Long shot with the reason shown), for a skilled one it stays hidden.
+        assert r.bucket == "possible" and any(x.group == "experience" and x.effect == "cap" for x in r.reasons), line
+        r = score(ad(f"Your profile\n{line}\nEnglish speaking team", title="Project manager"), set())
         assert r.bucket == "hidden", line
 
 
@@ -81,6 +85,12 @@ def test_helper_versions_of_trades_stay_entry_level():
 def test_french_ad_without_english_ok_is_hidden():
     r = score(ad("Nous cherchons une aide de cuisine pour notre restaurant. Débutant accepté. Vous aimez le travail en équipe.",
                  title="Aide de cuisine"), set())
+    # a job with little talking (kitchen aide): French probably useful, but a Long shot rather than a wall
+    assert r.bucket == "possible" and r.tier == "long_shot"
+    assert ("Ad is in French: French probably useful, little talking in this job", "cap") in chips(r)
+    # with customers it stays out of reach
+    r = score(ad("Nous cherchons un serveur pour notre restaurant. Débutant accepté. Vous aimez le contact client.",
+                 title="Serveur"), set())
     assert r.bucket == "hidden"
     assert ("Ad is in French: French almost certainly needed", "problem") in chips(r)
 
@@ -94,6 +104,10 @@ def test_french_ad_that_says_english_is_enough_is_not_hidden():
 def test_german_ad_without_level_is_possible():
     r = score(ad("Wir suchen eine Küchenhilfe für unser Restaurant. Quereinsteiger willkommen. Wir freuen uns auf dich.",
                  title="Küchenhilfe"), set())
+    # "Quereinsteiger willkommen" in a job with little talking: a Good match even without a German level
+    assert r.bucket == "good"
+    r = score(ad("Wir suchen eine Servicemitarbeiterin für unser Restaurant. Quereinsteiger willkommen. Wir freuen uns auf dich.",
+                 title="Servicemitarbeiterin"), set())
     assert r.bucket == "possible"
     assert ("Ad is in German: level not stated", "cap") in chips(r)
 

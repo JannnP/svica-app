@@ -26,11 +26,13 @@ from urllib.robotparser import RobotFileParser
 import requests
 from bs4 import BeautifulSoup
 
+from modules.jobs.facts import salary_from_jsonld
 from modules.jobs.models import Listing
 from modules.jobs.regions import CANTONS, resolve_place
 from modules.jobs.sources import USER_AGENT, SearchQuery, Source
 from modules.jobs.sources.html_site import CONFIG, page_text, parse_ad
 
+FIRST_SCAN_ADS = 150  # ad pages read on a site's first scan (and the backlog of a site with thousands of ads)
 MAX_NEW_ADS_PER_SCAN = 30     # default ad pages per site per scan (sites.json can change it)
 SITEMAP_CACHE_SECONDS = 6 * 3600
 _SITEMAP_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
@@ -234,9 +236,16 @@ def listing_from_posting(posting: dict, url: str, source_id: str, cfg: dict) -> 
     company = html.unescape(_str(posting.get("hiringOrganization"))).strip() or cfg.get("company", cfg["name"])
     # Town, then postcode, then addressRegion (Manpower puts a municipality there, Coop a cut-off canton name).
     canton = place_canton(location, addr.get("addressRegion") or "")
+    extra = {k: v for k, v in {
+        "salary": salary_from_jsonld(posting.get("baseSalary")),
+        "employment_type": ",".join(map(str, posting["employmentType"])) if isinstance(posting.get("employmentType"), list)
+        else _str(posting.get("employmentType")),
+        "start_date": (iso_date(_str(posting.get("jobStartDate"))) or "")[:10] or None,
+    }.items() if v}
     return Listing(source=cfg["id"], source_id=source_id, title=title, company=company, location=location,
-                   canton=canton, text="\n\n".join(p for p in parts if p)[:20000],
-                   url=url, posted=iso_date(_str(posting.get("datePosted"))), lat=lat, lon=lon)
+                   canton=canton, text="\n\n".join(p for p in parts if p)[:20000], extra=extra,
+                   url=url, posted=iso_date(_str(posting.get("datePosted"))), lat=lat, lon=lon,
+                   expires=iso_date(_str(posting.get("validThrough"))))
 
 
 def iso_date(value: str) -> str | None:
@@ -332,6 +341,7 @@ def short_ad_language(soup: BeautifulSoup, lst: Listing) -> str | None:
 
 class SitemapSite(Source):
     mode = "auto"
+    live_complete = True   # the sitemap lists every ad that is online
 
     def __init__(self, cfg: dict) -> None:
         super().__init__()
@@ -409,7 +419,9 @@ class SitemapSite(Source):
         """New ads worth reading, best first: [(url, ad id, guessed title)]. Skilled titles are left out."""
         id_re = re.compile(self.cfg["id_pattern"])
         picked: dict[str, tuple[int, str, str, str]] = {}
-        for url, mod in self.ad_addresses():
+        addresses = self.ad_addresses()
+        self.live_ids = {m.group(1) for url, _ in addresses if (m := id_re.search(url))}
+        for url, mod in addresses:
             m = id_re.search(url)
             if not m or m.group(1) in known_ids or m.group(1) in picked:
                 continue
@@ -422,7 +434,10 @@ class SitemapSite(Source):
         return [(url, sid, guess) for sid, (_, _, url, guess) in ranked]
 
     def fetch(self, query: SearchQuery, known_ids: set[str]) -> list[Listing]:
-        budget = min(self.cfg.get("max_new_per_scan", MAX_NEW_ADS_PER_SCAN), query.max_per_source)
+        budget = self.cfg.get("max_new_per_scan")
+        if budget is None:   # no limit set for this site: 30 a scan normally, 150 while the first scan works off the backlog
+            budget = FIRST_SCAN_ADS if not known_ids else MAX_NEW_ADS_PER_SCAN
+        budget = min(budget, query.max_per_source)
         wanted = set(query.cantons or [])
         out, failures = [], 0
         for url, sid, guess in self.plan(query, known_ids):

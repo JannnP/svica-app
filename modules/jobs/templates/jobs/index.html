@@ -45,9 +45,19 @@
 
 <div class="tabs-wrap"><nav class="tabs" aria-label="Job lists">
   {% for key, label in tabs %}
-    <a class="tab {{ key }} {% if tab == key %}active{% endif %}" href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ counts.get(key, 0) }}</span></a>
+    <a class="tab {{ key }} {% if tab == key %}active{% endif %}" href="?tab={{ key }}{% if view %}&view={{ view }}{% endif %}{% if housing %}&housing=1{% endif %}{% if workload %}&wl={{ workload }}{% endif %}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ counts.get(key, 0) }}</span></a>
   {% endfor %}
 </nav></div>
+
+<nav class="facets" aria-label="Narrow the lists">
+  {% for key, label in views %}
+    <a class="chip{% if view == key %} selected{% endif %}" href="?tab={{ tab }}{% if key %}&view={{ key }}{% endif %}{% if housing %}&housing=1{% endif %}{% if workload %}&wl={{ workload }}{% endif %}"{% if view == key %} aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  <a class="chip{% if housing %} selected{% endif %}" href="?tab={{ tab }}{% if view %}&view={{ view }}{% endif %}{% if not housing %}&housing=1{% endif %}{% if workload %}&wl={{ workload }}{% endif %}" title="Only ads that offer or mention staff housing">Housing</a>
+  {% for key, label in workloads[1:] %}
+    <a class="chip{% if workload == key %} selected{% endif %}" href="?tab={{ tab }}{% if view %}&view={{ view }}{% endif %}{% if housing %}&housing=1{% endif %}{% if workload != key %}&wl={{ key }}{% endif %}" title="Ads that do not say their workload stay in">{{ label }}</a>
+  {% endfor %}
+</nav>
 
 {% if tab == 'hidden' and not p.show_hidden %}
   <div class="empty">
