@@ -12,6 +12,9 @@
 <div class="shell">
   <nav class="menu" aria-label="Main menu">
     <a class="brand" href="/">SVICA</a>
+    <a class="menu-item home-item {% if request.path == '/' %}active{% endif %}" style="--c: var(--nav-text)" href="/"{% if request.path == '/' %} aria-current="page"{% endif %}>
+      <span class="dot"></span>Home
+    </a>
     {% for m in menu_modules %}
       {% if m.soon %}
         <span class="menu-item soon" style="--c: {{ m.colour }}" title="Coming soon">
