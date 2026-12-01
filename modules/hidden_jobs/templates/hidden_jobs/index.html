@@ -2,86 +2,129 @@
 {% block title %}Hidden jobs · SVICA{% endblock %}
 {% block content %}
 <h1>Hidden jobs</h1>
-<p class="lead">Employers in watchmaking and hotels who may hire without posting on job boards.</p>
-
-<div class="bar">
-  {% if tab in dict(industries) %}
-  <form method="post" action="{{ url_for('hidden_jobs.check') }}">
-    <input type="hidden" name="tab" value="{{ tab }}">
-    <button class="btn" data-busy="Checking career pages…">Check career pages</button>
-  </form>
-  {% endif %}
-  <form method="post" action="{{ url_for('hidden_jobs.settings') }}" style="margin:0">
-    <label class="check"><input type="checkbox" name="include_french" value="1" onchange="this.form.submit()" {% if include_french %}checked{% endif %}>
-      Include French-speaking regions (and Italian-speaking Ticino)</label>
-  </form>
-</div>
+<p class="lead">Employers who often hire without posting on job boards. Watch their career pages and apply to them directly.</p>
 
 <div class="tabs">
   {% for key, label in tabs %}<a class="tab {% if tab == key %}active{% endif %}" href="?tab={{ key }}">{{ label }}</a>{% endfor %}
 </div>
 
 {% if tab in dict(industries) %}
-  {% if hidden_count %}<p class="muted">{{ hidden_count }} employer(s) in French- or Italian-speaking areas are not shown. Tick the box above to include them.</p>{% endif %}
-  <table class="list">
-    <tr><th>Employer</th><th>Where</th><th>Career page</th><th>Social pages (check by hand)</th></tr>
-    {% for e in employers %}
-    <tr>
-      <td><b>{{ e.name }}</b>{% if e.origin != 'list' %} <span class="badge status">added by you</span>{% endif %}
-        {% if e.lang_region in ('fr','it') %}<br><span class="phrase cap">French likely needed</span>{% endif %}
-        {% if e.note %}<br><span class="muted">{{ e.note }}</span>{% endif %}</td>
-      <td><span class="lang-{{ e.lang_region or 'x' }}">{{ e.town or 'Several places' }}{% if e.canton %} ({{ e.canton }}){% endif %}</span></td>
-      <td>
-        {% if e.careers_url %}<a href="{{ e.careers_url }}" target="_blank" rel="noopener">Open</a><br>{% endif %}
-        {% if e.checked_at is none %}<span class="muted">not checked yet</span>
-        {% elif not e.ok %}<span class="warn" title="{{ e.error }}">page did not open</span>
-        {% elif e.changed %}<span class="badge new">changed</span>
-          <form method="post" action="{{ url_for('hidden_jobs.seen', employer_id=e.id) }}" style="display:inline"><button class="btn small light">Seen it</button></form>
-        {% else %}<span class="muted">no change · {{ e.checked_at[:10] }}</span>{% endif %}
-      </td>
-      <td>
-        {% for label, url in e.social.items() %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a> · {% endfor %}
-        {% if e.social_checked_on %}<span class="muted">checked {{ e.social_checked_on }}</span>{% endif %}
-        <details><summary class="muted">add / mark checked</summary>
-          <form method="post" action="{{ url_for('hidden_jobs.social', employer_id=e.id) }}">
-            <select name="label"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>Website</option></select>
-            <input type="text" name="url" placeholder="https://…" style="width:150px"> <button class="btn small light">Save</button>
-          </form>
-          <form method="post" action="{{ url_for('hidden_jobs.social', employer_id=e.id) }}">
-            <input type="hidden" name="checked" value="1"><button class="btn small light">I checked them today</button>
-          </form>
-        </details>
-      </td>
-    </tr>
-    {% endfor %}
-  </table>
+  {% set sm = summary %}
+  <div class="watch-head">
+    <p class="watch-status">
+      {% if sm.last %}
+        {% if sm.changed %}<span class="badge new">{{ sm.changed }} changed</span>{% endif %}
+        {% if sm.broken %}<span class="badge danger">{{ sm.broken }} did not open</span>{% endif %}
+        <span class="muted">{{ employers|length }} employers · last checked {{ sm.last }}</span>
+      {% else %}
+        <span class="muted">{{ employers|length }} employers · not checked yet. Checking flags career pages that changed since last time.</span>
+      {% endif %}
+    </p>
+    <form method="post" action="{{ url_for('hidden_jobs.check') }}">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <button class="btn" data-busy="Checking career pages…">Check career pages</button>
+    </form>
+  </div>
 
-  {% if suggested %}
-  <div class="panel" style="margin-top:16px">
-    <h3 style="margin-top:0">Suggested from your Good matches</h3>
-    <p class="muted">These companies posted an ad that fit your rules, so they have hired people like you before.</p>
-    {% for s in suggested %}
-      <form method="post" action="{{ url_for('hidden_jobs.add_employer') }}" style="margin:4px 0">
-        <input type="hidden" name="name" value="{{ s.company }}"><input type="hidden" name="town" value="{{ s.location or '' }}">
-        <input type="hidden" name="canton" value="{{ s.canton or '' }}"><input type="hidden" name="origin" value="learned">
-        <select name="industry">{% for i, label in industries %}<option value="{{ i }}" {% if i == tab %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        <b>{{ s.company }}</b> <span class="muted">{{ s.location }} · {{ s.n }} good ad(s)</span>
-        <button class="btn small light">Add to watch list</button>
-      </form>
+  {% if hidden_count or include_french %}
+  <form method="post" action="{{ url_for('hidden_jobs.settings') }}" class="region-note">
+    {% if include_french %}
+      <span class="muted">Showing French- and Italian-speaking areas too.</span>
+      <button class="btn ghost small">Hide them</button>
+    {% else %}
+      <input type="hidden" name="include_french" value="1">
+      <span class="muted">{{ hidden_count }} more in French- or Italian-speaking areas are hidden.</span>
+      <button class="btn ghost small">Show them</button>
+    {% endif %}
+  </form>
+  {% endif %}
+
+  {% if employers %}
+  <ul class="employers">
+    {% for e in employers %}
+    {% set broken = e.checked_at and not e.ok %}
+    <li class="card employer{% if e.changed %} changed{% elif broken %} broken{% endif %}">
+      <div class="emp-main">
+        <h3>{{ e.name }}
+          {% if e.changed %}<span class="badge new">changed</span>{% elif broken %}<span class="badge danger">did not open</span>{% endif %}
+          {% if e.origin != 'list' %}<span class="badge status">added by you</span>{% endif %}
+        </h3>
+        <div class="meta">
+          <span class="lang-{{ e.lang_region or 'x' }}">{{ e.town or 'Several places' }}{% if e.canton %} ({{ e.canton }}){% endif %}</span>
+          {% if e.lang_region in ('fr','it') %}<span class="phrase cap">French likely needed</span>{% endif %}
+        </div>
+        {% if e.note %}<p class="emp-note">{{ e.note }}</p>{% endif %}
+      </div>
+      <div class="emp-side">
+        <div class="emp-actions">
+          {% if e.changed %}
+            <form method="post" action="{{ url_for('hidden_jobs.seen', employer_id=e.id) }}"><button class="btn small ghost">Seen it</button></form>
+          {% endif %}
+          {% if e.careers_url %}<a class="btn small light" href="{{ e.careers_url }}" target="_blank" rel="noopener">Career page ↗</a>
+          {% elif e.social %}{% for label, url in e.social.items() %}{% if loop.first %}<a class="btn small light" href="{{ url }}" target="_blank" rel="noopener">{{ label }} ↗</a>{% endif %}{% endfor %}
+          {% else %}<span class="muted small-text">No career page, add a social link below</span>{% endif %}
+        </div>
+        <p class="emp-check">
+          {%- if broken %}<span class="warn" title="{{ e.error }}">{{ e.error or 'Page did not open' }}, open it by hand</span>
+          {% elif e.checked_at and not e.changed and e.checked_at[:10] != sm.last %}No change, checked {{ e.checked_at[:10] }}
+          {% elif not e.checked_at and sm.last and e.careers_url %}Not checked yet{% endif -%}
+        </p>
+        <details class="social">
+          <summary>Social pages{% if e.social %} · {{ e.social|length }}{% endif %}{% if e.social_checked_on %} · checked {{ e.social_checked_on }}{% endif %}</summary>
+          <div class="social-body">
+            {% if e.social %}<p class="social-links">{% for label, url in e.social.items() %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }} ↗</a>{% endfor %}</p>{% endif %}
+            <form method="post" action="{{ url_for('hidden_jobs.social', employer_id=e.id) }}" class="social-add">
+              <select name="label" aria-label="Site"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>Website</option></select>
+              <input type="url" name="url" placeholder="https://…" aria-label="Link" required>
+              <button class="btn small light">Add</button>
+            </form>
+            {% if e.social %}
+            <form method="post" action="{{ url_for('hidden_jobs.social', employer_id=e.id) }}">
+              <input type="hidden" name="checked" value="1"><button class="btn small ghost">I checked them today</button>
+            </form>
+            {% endif %}
+          </div>
+        </details>
+      </div>
+    </li>
     {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">🏢</div>
+    <p>No employers in this group{% if hidden_count %} outside French- and Italian-speaking areas{% endif %}.</p>
+    {% if hidden_count %}
+      <form method="post" action="{{ url_for('hidden_jobs.settings') }}"><input type="hidden" name="include_french" value="1"><button class="btn light">Show French and Italian areas</button></form>
+    {% else %}<a class="btn light" href="#add-employer">Add an employer</a>{% endif %}
   </div>
   {% endif %}
 
-  <details class="panel" style="margin-top:16px"><summary><b>Add an employer</b></summary>
-    <form method="post" action="{{ url_for('hidden_jobs.add_employer') }}" class="grid" style="margin-top:10px">
-      <input type="text" name="name" placeholder="Name" required>
-      <select name="industry">{% for i, label in industries %}<option value="{{ i }}" {% if i == tab %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-      <input type="text" name="town" placeholder="Town">
-      <input type="text" name="canton" placeholder="Canton (e.g. VS)" maxlength="2">
-      <select name="lang_region"><option value="">Language area?</option><option value="de">German</option><option value="bi">Bilingual</option><option value="fr">French</option><option value="it">Italian</option></select>
-      <input type="text" name="careers_url" placeholder="Career page https://…">
-      <input type="text" name="note" placeholder="Note">
-      <button class="btn">Add</button>
+  {% if suggested %}
+  <section class="panel suggested">
+    <h2>Suggested from your Good matches</h2>
+    <p class="muted">These companies posted an ad that fit your rules, so they hire people like you.</p>
+    {% for s in suggested %}
+      <form method="post" action="{{ url_for('hidden_jobs.add_employer') }}" class="suggest-row">
+        <input type="hidden" name="name" value="{{ s.company }}"><input type="hidden" name="town" value="{{ s.location or '' }}">
+        <input type="hidden" name="canton" value="{{ s.canton or '' }}"><input type="hidden" name="origin" value="learned">
+        <div><b>{{ s.company }}</b> <span class="meta">{{ s.location }} · {{ s.n }} good ad(s)</span></div>
+        <select name="industry" aria-label="Group">{% for i, label in industries %}<option value="{{ i }}" {% if i == tab %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <button class="btn small light">Add to watch list</button>
+      </form>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <details class="panel add-employer" id="add-employer"><summary>Add an employer</summary>
+    <form method="post" action="{{ url_for('hidden_jobs.add_employer') }}" class="grid">
+      <input type="text" name="name" placeholder="Name" aria-label="Name" required>
+      <select name="industry" aria-label="Group">{% for i, label in industries %}<option value="{{ i }}" {% if i == tab %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <input type="text" name="town" placeholder="Town" aria-label="Town">
+      <input type="text" name="canton" placeholder="Canton (e.g. VS)" maxlength="2" aria-label="Canton">
+      <select name="lang_region" aria-label="Language area"><option value="">Language area?</option><option value="de">German</option><option value="bi">Bilingual</option><option value="fr">French</option><option value="it">Italian</option></select>
+      <input type="url" name="careers_url" placeholder="Career page https://…" aria-label="Career page">
+      <input type="text" name="note" placeholder="Note" aria-label="Note">
+      <button class="btn light">Add</button>
     </form>
   </details>
 
@@ -89,13 +132,24 @@
   {% include 'hidden_jobs/_applications.html' %}
 
 {% else %}
+  {% set first = seasons[0] %}
+  <p class="season-now">
+    {% if first.now %}<span class="badge new">hiring now</span> Resorts are hiring for the <b>{{ first.name|lower }}</b> ({{ first.hiring }}). Apply this month.
+    {% else %}Next hiring window: <b>{{ first.name|lower }}</b>, from <b>{{ first.starts }}</b> (in {{ first.wait }} month{{ 's' if first.wait != 1 }}).{% endif %}
+  </p>
   {% for s in seasons %}
-    <div class="panel" {% if s.now %}style="border-left:6px solid var(--accent)"{% endif %}>
-      <h3 style="margin:0">{{ s.name }}</h3>
-      <p style="margin:6px 0 0">Resort hotels hire for it roughly <b>{{ s.hiring }}</b>.
-        {% if s.now %}<span class="badge new">hiring now</span>{% endif %}</p>
-    </div>
+    <section class="card season{% if s.now %} now{% endif %}">
+      <h3>{{ s.name }} {% if s.now %}<span class="badge new">hiring now</span>{% endif %}</h3>
+      <p class="meta">Work {{ s.work }} · hiring <b>{{ s.hiring }}</b>{% if not s.now %} · opens in {{ s.wait }} month{{ 's' if s.wait != 1 }}{% endif %}</p>
+      <ol class="months" aria-label="{{ s.name }} by month">
+        {% for m in months %}{% set n = loop.index %}
+        <li class="{% if n in s.months %}hire{% elif n in s.work_months %}work{% endif %}{% if n == this_month %} today{% endif %}"
+            title="{{ m }}: {% if n in s.months %}hiring{% elif n in s.work_months %}season runs{% else %}quiet{% endif %}">{{ m }}</li>
+        {% endfor %}
+      </ol>
+    </section>
   {% endfor %}
+  <p class="season-legend muted"><span class="key hire"></span> Hiring <span class="key work"></span> Season runs <span class="key today"></span> This month</p>
   <p class="muted">Late replacements come up all season, so checking career pages every week or two still pays off.</p>
 {% endif %}
 {% endblock %}

@@ -30,9 +30,32 @@ Kind regards,
 [Phone] · [Email]"""
 
 SEASONS = [
-    {"name": "Summer season (June to September)", "hiring": "February to April", "months": [2, 3, 4]},
-    {"name": "Winter season (December to April)", "hiring": "August to October", "months": [8, 9, 10]},
+    {"name": "Summer season", "work": "June to September", "work_months": [6, 7, 8, 9],
+     "hiring": "February to April", "months": [2, 3, 4]},
+    {"name": "Winter season", "work": "December to April", "work_months": [12, 1, 2, 3, 4],
+     "hiring": "August to October", "months": [8, 9, 10]},
 ]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def season_view(today: date) -> list[dict]:
+    """Seasons sorted by how soon their hiring window opens; the open one first."""
+    out = []
+    for s in SEASONS:
+        now = today.month in s["months"]
+        wait = 0 if now else (s["months"][0] - today.month) % 12
+        out.append(dict(s, now=now, wait=wait, starts=s["hiring"].split(" to ")[0]))
+    return sorted(out, key=lambda s: s["wait"])
+
+
+def watch_summary(employers: list[dict]) -> dict:
+    checked = [e["checked_at"] for e in employers if e["checked_at"]]
+    return {
+        "changed": sum(1 for e in employers if e["changed"]),
+        "broken": sum(1 for e in employers if e["checked_at"] and not e["ok"]),
+        "last": max(checked)[:10] if checked else None,
+
+    }
 
 
 def _short_date(iso: str) -> str:
@@ -70,6 +93,7 @@ def index():
         ctx["employers"] = store.list_employers(conn, tab, include_other())
         hidden_count = len(store.list_employers(conn, tab, True)) - len(ctx["employers"])
         ctx["hidden_count"] = hidden_count
+        ctx["summary"] = watch_summary(ctx["employers"])
         ctx["suggested"] = store.suggested_employers(conn) if tab == "hotel" else []
     elif tab == "applications":
         ctx["groups"] = _application_groups(store.list_applications(conn), date.today())
@@ -77,8 +101,9 @@ def index():
         ctx["letter"] = get_setting(M, "letter", DEFAULT_LETTER)
         ctx["today"] = date.today().isoformat()
     else:
-        month = date.today().month
-        ctx["seasons"] = [dict(s, now=month in s["months"]) for s in SEASONS]
+        ctx["seasons"] = season_view(date.today())
+        ctx["months"] = MONTHS
+        ctx["this_month"] = date.today().month
     return render_template("hidden_jobs/index.html", **ctx)
 
 

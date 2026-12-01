@@ -453,3 +453,67 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
 .later > summary::-webkit-details-marker { display: none; }
 .later > summary::before { content: "▸"; transition: transform var(--dur-fast) var(--ease); }
 .later[open] > summary::before { transform: rotate(90deg); }
+
+
+/* Hidden jobs: watch list */
+.watch-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-3) 0 var(--space-2); }
+.watch-head form { margin: 0; }
+.watch-status { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--fs-small); }
+.region-note { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; margin: 0 0 var(--space-3); font-size: var(--fs-small); }
+.employers { list-style: none; margin: 0; padding: 0; }
+.employer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: var(--space-2) var(--space-5); }
+.employer.changed { --bc: var(--accent); }
+.employer.broken { --bc: var(--danger); }
+.employer .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.emp-note { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--fs-small); max-width: 70ch; }
+.emp-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); text-align: right; }
+.emp-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.emp-actions form { margin: 0; }
+.emp-check { margin: 0; font-size: var(--fs-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
+.emp-check:empty { display: none; }
+.small-text { font-size: var(--fs-small); }
+.social { font-size: var(--fs-caption); color: var(--muted); }
+.social summary { cursor: pointer; min-height: 24px; list-style-position: inside; }
+.social summary:hover { color: var(--text); }
+.social-body { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); padding-top: var(--space-2); }
+.social-body form { margin: 0; }
+.social-links { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--fs-small); }
+.social-add { display: flex; gap: var(--space-1); flex-wrap: wrap; justify-content: flex-end; }
+.social-add input { width: 170px; }
+.suggested { margin-top: var(--space-4); }
+.suggested h2 { margin: 0 0 var(--space-1); font-size: var(--fs-title); }
+.suggest-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.add-employer { margin-top: var(--space-4); }
+.add-employer summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.add-employer .grid { margin-top: var(--space-3); gap: var(--space-2) var(--space-3); }
+@media (max-width: 760px) {
+  .employer { grid-template-columns: minmax(0, 1fr); }
+  .emp-side { align-items: flex-start; text-align: left; }
+  .emp-actions, .social-add { justify-content: flex-start; }
+  .social-body { align-items: stretch; }
+  .social-add input { flex: 1; min-width: 0; }
+  .watch-head .btn { width: 100%; }
+  .watch-head form { flex: 1 1 100%; }
+  .suggest-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .suggest-row > div { grid-column: 1 / -1; }
+}
+
+/* Hidden jobs: season calendar */
+.season-now { margin: var(--space-3) 0 var(--space-4); font-size: var(--fs-title); }
+.season { --bc: var(--line-strong); padding-bottom: var(--space-4); }
+.season.now { --bc: var(--accent); }
+.months { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.months li {
+  text-align: center; font-size: var(--fs-caption); padding: var(--space-1) 0; border-radius: 6px;
+  background: var(--panel-2); color: var(--muted); border: 1px solid transparent;
+}
+.months li.work { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); color: var(--text); }
+.months li.hire { background: var(--accent); color: #fff; font-weight: 700; }
+.months li.today { border-color: var(--text); }
+.season-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--fs-small); }
+.key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; margin-right: -6px; border: 1px solid transparent; }
+.key.hire { background: var(--accent); } .key.work { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.key.today { border-color: var(--text); background: var(--panel-2); }
+@media (max-width: 480px) {
+  .months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

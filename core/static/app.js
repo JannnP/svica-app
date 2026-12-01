@@ -27,3 +27,11 @@ document.addEventListener("click", async (e) => {
   }
   btn.disabled = false;
 });
+
+// A link to a collapsed <details> (e.g. "#add-employer") opens it.
+function openHashTarget() {
+  const el = location.hash && document.getElementById(location.hash.slice(1));
+  if (el && el.tagName === "DETAILS") el.open = true;
+}
+addEventListener("hashchange", openHashTarget);
+openHashTarget();
