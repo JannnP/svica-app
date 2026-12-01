@@ -16,13 +16,65 @@ addEventListener("pageshow", (e) => {
   if (!el) return;
   const $ = (sel) => el.querySelector(sel);
   const title = $(".island-title"), sub = $(".island-sub"), bar = $(".island-bar span"), close = $(".island-close");
+  const toggle = $(".island-toggle"), drop = $(".island-drop"), list = $(".island-sites");
+  const icons = Object.fromEntries([...$("#island-icons").content.querySelectorAll("[data-icon]")].map((n) => [n.dataset.icon, n]));
   const scanButtons = () => document.querySelectorAll("form[data-scan] button");
   let timer = null;
   const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
+  // Sites list: one <li> per site, rebuilt only when its status changes (so the spinner does not restart on every poll)
+  const rows = new Map();
+  function renderSites(sites) {
+    sites.forEach((src, i) => {
+      let li = rows.get(src.id);
+      if (!li) { li = document.createElement("li"); rows.set(src.id, li); }
+      if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
+      const key = [src.status, src.new, src.count, src.reason].join("|");
+      if (li.dataset.key === key) return;
+      li.dataset.key = key; li.dataset.status = src.status;
+      const state = document.createElement("span"); state.className = "isl-state";
+      if (src.status === "pending") {
+        state.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+      } else {
+        state.append(icons[src.status === "error" ? "error" : src.status === "done" ? "done" : "running"].firstElementChild.cloneNode(true));
+      }
+      const name = document.createElement("span"); name.className = "isl-name"; name.textContent = src.name;
+      const note = document.createElement("span"); note.className = "isl-note";
+      const label = { pending: "waiting", running: "checking…" }[src.status];
+      if (label) note.textContent = label;
+      else if (src.status === "error") note.textContent = src.reason || "failed";
+      else if (src.new > 0) note.innerHTML = "<b>" + src.new + " new</b> · " + plural(src.count, "ad");
+      else note.textContent = "nothing new · " + plural(src.count, "ad");
+      li.replaceChildren(state, name, note);
+    });
+    while (list.children.length > sites.length) list.lastChild.remove();
+  }
+
+  // Open: hover (mouse), tap/click on the arrow (touch, keyboard), or keyboard focus inside. Escape closes.
+  let pinned = false, hovered = false, focused = false;
+  function syncOpen() {
+    const open = !el.hidden && (pinned || hovered || focused);
+    el.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", open);
+    toggle.setAttribute("aria-label", open ? "Hide sites" : "Show sites");
+    drop.setAttribute("aria-hidden", !open);
+    list.querySelectorAll("a, button").forEach((n) => { n.tabIndex = open ? 0 : -1; });
+  }
+  const canHover = matchMedia("(hover: hover)");
+  el.addEventListener("mouseenter", () => { if (canHover.matches) { hovered = true; syncOpen(); } });
+  el.addEventListener("mouseleave", () => { hovered = false; syncOpen(); });
+  el.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) { focused = true; syncOpen(); } });
+  el.addEventListener("focusout", (e) => { if (!el.contains(e.relatedTarget)) { focused = false; syncOpen(); } });
+  toggle.addEventListener("click", () => { if (pinned || hovered) { pinned = false; hovered = false; } else pinned = true; syncOpen(); });
+  document.addEventListener("click", (e) => { if (pinned && !el.contains(e.target)) { pinned = false; syncOpen(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && el.classList.contains("open")) { pinned = hovered = focused = false; syncOpen(); toggle.blur(); } });
+
   function render(st) {
     const running = st.state === "running", finished = st.state === "finished";
     el.hidden = !(running || finished);
+    if (el.hidden) { pinned = hovered = focused = false; }
+    renderSites(st.sources || []);
+    syncOpen();
     scanButtons().forEach((b) => {
       if (!b.dataset.label) b.dataset.label = b.textContent;
       b.disabled = running;
@@ -79,7 +131,7 @@ addEventListener("pageshow", (e) => {
   });
 
   close.addEventListener("click", async () => {
-    el.hidden = true;
+    el.hidden = true; pinned = hovered = focused = false; syncOpen();
     try { render(await (await fetch(el.dataset.dismissUrl, { method: "POST" })).json()); } catch (err) { /* ignore */ }
   });
 

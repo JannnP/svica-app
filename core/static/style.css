@@ -313,19 +313,21 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 
 /* Scan island (every page): floats in a strip that every page reserves at its top (--island-slot), so showing or
    hiding it never moves the page and it never covers a button. Solid surface, no blur.
-   Spinner while running, X when finished. */
+   Spinner while running, X when finished. Hover / tap / focus opens the list of sites below it (overlay, no shift). */
 .island {
   position: fixed; z-index: 20; top: calc(var(--space-2) + env(safe-area-inset-top));
   left: calc(var(--menu-w) + min(100vw - var(--menu-w), var(--content-max) + 2 * var(--space-6)) / 2);
   transform: translateX(-50%);
   width: min(460px, calc(100vw - 2 * var(--gutter)));
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+}
+.island[hidden] { display: none; }
+@media (max-width: 760px) { .island { left: 50%; } }
+.island-head {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-1);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); overflow: hidden;
   background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-modal);
   box-shadow: 0 6px 20px rgba(15, 23, 42, .16);
 }
-.island[hidden] { display: none; }
-@media (max-width: 760px) { .island { left: 50%; } }
 .island-text { display: flex; flex-direction: column; min-width: 0; }
 .island-title { font-size: var(--fs-small); font-weight: 600; line-height: 1.3; }
 .island-sub { font-size: var(--fs-caption); line-height: 1.3; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -334,24 +336,56 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 .island-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--panel-2); }
 .island-bar span { display: block; height: 100%; width: 0; background: var(--focus); transition: width var(--dur) var(--ease); }
 .island.is-done .island-bar span { background: var(--good); }
-.island-spin {
-  width: 20px; height: 20px; margin-right: var(--space-2); border-radius: 50%; border: 3px solid var(--panel-2); border-top-color: var(--focus);
-  animation: island-spin 900ms linear infinite;
-}
+.island-spin { display: grid; place-items: center; color: var(--focus); margin-right: var(--space-1); }
 .island:not(.is-running) .island-spin { display: none; }
-.island-close {
+.spin { animation: island-spin 900ms linear infinite; }
+.island-toggle, .island-close {
   display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: var(--r-pill);
   border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
-.island-close svg { width: 16px; height: 16px; }
-.island-close:hover { background: var(--panel-2); color: var(--text); }
-.island-close:active { transform: scale(.94); }
+.island-toggle:hover, .island-close:hover { background: var(--panel-2); color: var(--text); }
+.island-toggle:active, .island-close:active { transform: scale(.94); }
+.island-toggle .ico { transition: transform var(--dur) var(--ease); }
+.island.open .island-toggle .ico { transform: rotate(180deg); }
 .island-close[hidden] { display: none; }
 @keyframes island-spin { to { transform: rotate(360deg); } }
+@keyframes island-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+@keyframes island-dot-fade { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+
+/* Dropdown: grid-rows 0fr -> 1fr animates the height without measuring; opacity goes with it */
+.island-drop {
+  display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; padding-top: var(--space-1);
+  transition: grid-template-rows var(--dur) var(--ease), opacity var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+.island.open .island-drop {
+  grid-template-rows: 1fr; opacity: 1; visibility: visible;
+  transition: grid-template-rows var(--dur) var(--ease), opacity var(--dur) var(--ease), visibility 0s;
+}
+.island-drop-inner {
+  min-height: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-modal);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .16);
+}
+.island:not(.open) .island-drop-inner { border-color: transparent; }
+.island-sites { list-style: none; margin: 0; padding: var(--space-1) var(--space-4); max-height: min(50dvh, 320px); overflow-y: auto; }
+.island-sites li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 36px; font-size: var(--fs-small); }
+.island-sites li + li { border-top: 1px solid var(--line); }
+.isl-state { display: grid; place-items: center; }
+.isl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isl-note { font-size: var(--fs-caption); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.isl-note b { color: var(--text); }
+li[data-status="done"] .isl-state { color: var(--good); }
+li[data-status="error"] .isl-state, li[data-status="error"] .isl-note { color: var(--danger); }
+li[data-status="running"] .isl-state { color: var(--focus); }
+li[data-status="running"] .isl-name { font-weight: 600; }
+.dots { display: inline-flex; gap: 3px; align-items: center; height: 16px; color: var(--muted); }
+.dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: island-dot 1s var(--ease) infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
 @media (prefers-reduced-motion: reduce) {
-  /* No rotation: the spinner stays as a static ring and the text still says "Scanning" */
-  .island-spin { animation: none; border-top-color: var(--focus); border-right-color: var(--focus); }
+  /* No rotation or bouncing: dots fade instead, the spinner stays still. The global rule above also makes the
+     open/close instant. State still reads from the icon and the words. */
+  .spin { animation: none; }
+  .dots i { animation: island-dot-fade 1.4s ease-in-out infinite !important; animation-duration: 1.4s !important; }
 }
 
 /* ---------- 5. Page-specific ---------- */

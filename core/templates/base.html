@@ -33,15 +33,28 @@
 <div class="island" id="scan-island" role="group" aria-label="Job scan" hidden
      data-status-url="{{ scan_island.status_url }}" data-dismiss-url="{{ scan_island.dismiss_url }}"
      data-jobs-url="{{ scan_island.jobs_url }}" data-runs-url="{{ scan_island.runs_url }}" data-state='{{ scan_island.state|tojson }}'>
-  <div class="island-text">
-    <b class="island-title" role="status"></b>
-    <span class="island-sub"></span>
+  <div class="island-head">
+    <div class="island-text">
+      <b class="island-title" role="status"></b>
+      <span class="island-sub"></span>
+    </div>
+    <span class="island-spin" aria-hidden="true">{{ icon("loader-circle", "s", cls="spin") }}</span>
+    <button type="button" class="island-toggle" aria-expanded="false" aria-controls="island-sites" aria-label="Show sites">
+      {{ icon("chevron-down", "s") }}
+    </button>
+    <button type="button" class="island-close" aria-label="Dismiss scan result" hidden>
+      {{ icon("x", "s") }}
+    </button>
+    <div class="island-bar" aria-hidden="true"><span></span></div>
   </div>
-  <span class="island-spin" aria-hidden="true"></span>
-  <button type="button" class="island-close" aria-label="Dismiss scan result" hidden>
-    {{ icon("x", "s") }}
-  </button>
-  <div class="island-bar" aria-hidden="true"><span></span></div>
+  <div class="island-drop" aria-hidden="true">
+    <div class="island-drop-inner"><ul class="island-sites" id="island-sites"></ul></div>
+  </div>
+  <template id="island-icons">
+    <span data-icon="done">{{ icon("check", "s") }}</span>
+    <span data-icon="error">{{ icon("x", "s") }}</span>
+    <span data-icon="running">{{ icon("loader-circle", "s", cls="spin") }}</span>
+  </template>
 </div>
 {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
