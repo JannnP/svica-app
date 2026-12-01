@@ -3,9 +3,17 @@
 {% block content %}
 <h1>Sent to SVICA</h1>
 {% if error %}
-  <div class="flash error">Nothing could be read from that page ({{ error }}). Try opening a single ad and clicking the button again.</div>
+  <div class="empty">
+    <div class="empty-icon" aria-hidden="true">⚠</div>
+    <p>Nothing could be read from that page ({{ error }}). Open a single ad and click the bookmark again.</p>
+    <a class="btn light" href="{{ url_for('jobs.assisted') }}">How the bookmark works</a>
+  </div>
 {% else %}
-  <p class="lead">{{ rows|length }} ad(s) checked, {{ new }} new. They are also in your <a href="{{ url_for('jobs.index') }}">Jobs list</a>.</p>
-  {% for r in rows %}{% include "jobs/_card.html" %}{% endfor %}
+  <div class="bar import-head">
+    <p class="lead">{{ rows|length }} ad{{ 's' if rows|length != 1 }} checked, {{ new }} new. They are also in your Jobs list.</p>
+    <span class="spacer"></span>
+    <a class="btn" href="{{ url_for('jobs.index') }}">Go to Jobs</a>
+  </div>
+  {% with show_bucket = true %}{% for r in rows %}{% include "jobs/_card.html" %}{% endfor %}{% endwith %}
 {% endif %}
 {% endblock %}

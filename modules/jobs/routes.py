@@ -75,17 +75,40 @@ def index():
     else:
         rows = list_listings(conn, {tab}, cantons)
     rows = _near_filter(rows, p)
-    for r in rows:
-        r["lang_region"] = language_region(r["location"], r["canton"])
     _add_translations(conn, rows)
+    _card_view(rows)
     counts = count_by_bucket(conn, cantons)
     counts["saved"] = len(list_listings(conn, None, cantons, status="saved"))
     counts["applied"] = len(list_listings(conn, None, cantons, status="applied"))
-    sources = all_sources()
+    auto = [s for s in all_sources() if s.mode == "auto"]
     runs = source_runs(conn)
+    done = [runs[s.id] for s in auto if s.id in runs]
+    scan = {
+        "last": max((r["ran_at"] for r in done), default=None),
+        "ads": sum(r["count"] or 0 for r in done if not r["error"]),
+        "broken": [s.name for s in auto if s.id in runs and runs[s.id]["error"]],
+        "sources": [(s, runs.get(s.id)) for s in auto],
+    }
     return render_template("jobs/index.html", active=M, accent=ACCENT, rows=rows, tab=tab, tabs=TABS,
-                           counts=counts, p=p, sources=sources, runs=runs, cantons=CANTONS,
-                           lang_names=LANG_NAMES)
+                           counts=counts, p=p, scan=scan, cantons=CANTONS)
+
+
+# Order of the evidence tags on a card: what speaks against the ad first, then language fit, then the rest.
+# "Entry-level job: <title>" only repeats the title, so it goes last.
+_REASON_ORDER = {"problem": 0, "cap": 1}
+_GROUP_ORDER = {"scam": 0, "ad_language": 1, "language": 2, "experience": 3, "skill": 4, "title": 9}
+CARD_TAGS = 3  # evidence tags shown before "more"
+
+
+def _card_view(rows) -> None:
+    """Fields the job card needs: region name, short site name, and the evidence split into shown / more."""
+    for r in rows:
+        r["lang_region"] = language_region(r["location"], r["canton"])
+        r["region_name"] = LANG_NAMES.get(r["lang_region"] or "", "")
+        host = urlparse(r["url"]).netloc.lower()
+        r["site"] = host[4:] if host.startswith("www.") else host
+        ordered = sorted(r["reasons"], key=lambda x: (_REASON_ORDER.get(x["effect"], 2), _GROUP_ORDER.get(x["group"], 5)))
+        r["top_reasons"], r["more_reasons"] = ordered[:CARD_TAGS], ordered[CARD_TAGS:]
 
 
 def _add_translations(conn, rows) -> None:
@@ -291,6 +314,8 @@ def import_ads():
     new = store_listings(conn, listings, p["skills"], p["families"])
     ids = [(l.source, l.source_id) for l in listings]
     rows = [r for r in list_listings(conn, None, None, include_not_for_me=True) if (r["source"], r["source_id"]) in set(ids)]
+    _add_translations(conn, rows)
+    _card_view(rows)
     if raw is not None:
         return render_template("jobs/import_done.html", active=M, accent=ACCENT, rows=rows, new=new, error=None), 201
     return jsonify({"imported": len(listings), "new": new}), 201

@@ -8,7 +8,7 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("click", async (e) => {
   const btn = e.target.closest(".js-translate");
   if (!btn) return;
-  const box = btn.parentElement.querySelector(".translated");
+  const box = (btn.closest(".card") || btn.parentElement).querySelector(".translated");
   if (box.dataset.loaded) {
     box.hidden = !box.hidden;
     btn.textContent = box.hidden ? "Show ad in English" : "Hide English text";

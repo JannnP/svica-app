@@ -67,7 +67,7 @@ def test_page_shows_english_title_and_original(client, app, fake_model):
     assert "EN[Küchenhilfe gesucht]" in html
     assert ">Küchenhilfe gesucht<" not in html          # only English is shown; the original stays in the DB
     assert "Entry-level job: Kitchen helper" in html    # English label, quote translated (glossary word)
-    assert "Show ad in English" in html and "View original ad" in html
+    assert "Show ad in English" in html and "Open ad" in html
     import re
 
     lid = int(re.search(r"/jobs/(\d+)/translate", html).group(1))

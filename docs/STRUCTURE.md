@@ -21,6 +21,8 @@ The one question every screen helps answer: **"Which jobs should I apply to toda
   - `.panel` generic box, `.card` list item with coloured left edge (`--bc`).
   - `.empty` empty state: `.empty-icon` + one `<p>` + one action button.
   - `.flash` / `.flash.error` messages, `table.list` tables (scroll inside their box on phones).
+- Jobs list patterns other pages may copy (CSS in section 5, "Jobs list"): `.menu-more` (⋯ menu for rare/destructive actions),
+  `.scan-status` (one status line, details on demand), `.btn.on` (switched-on status button: tint + border + ✓).
 - Page-specific CSS goes in section 5 of style.css, under a comment with the page name. No inline `style=""` for new work.
 
 ## Pages
