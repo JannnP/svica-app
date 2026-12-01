@@ -561,6 +561,7 @@ def score(listing: Listing, skills: set[str], families: set[str] | None = None) 
     # German-ad penalty in the score still applies.
     benign_german = ad_lang == "de" and little_talk and beginner and not german_soft
     caps = any(r.effect == "cap" and not (benign_german and r.group == "ad_language") for r in reasons)
+    caps = caps or "whatsapp" in sig.soft_hits   # not a scam, but "check the employer first" is no Good match
     if has_problem:
         bucket, confidence = "hidden", "high"
     elif entry and (lang_ok or benign_german) and not caps:

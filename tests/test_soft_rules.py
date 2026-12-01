@@ -50,7 +50,7 @@ def test_plain_french_mention_in_a_german_ad_is_a_long_shot():
 
 def test_whatsapp_alone_is_a_note_not_a_scam():
     r = score(ad("Housekeeping Mitarbeiter", "Wir suchen Housekeeping. Bewerbung per WhatsApp. Keine Erfahrung nötig."), set())
-    assert not r.scam_flags and r.bucket != "hidden"
+    assert not r.scam_flags and r.bucket == "possible"      # visible, but not a Good match until the employer is checked
     assert any("WhatsApp" in n for n in r.notes)
     bad = score(ad("Housekeeping Mitarbeiter", "Bewerbung per WhatsApp. Anmeldegebühr CHF 200. Keine Erfahrung nötig."), set())
     assert bad.scam_flags and bad.bucket != "good"
