@@ -32,6 +32,30 @@
       "title_selector": "h1",
       "enabled": false,
       "min_interval": 10
+    },
+    {
+      "id": "zfv",
+      "group": "companies",
+      "name": "ZFV (canteens, hotels)",
+      "company": "ZFV",
+      "homepage": "https://job.zfv.ch/zfv/",
+      "note": "ZFV canteens, restaurants and hotels. The job board (job.zfv.ch) has no robots.txt rules; ZFV's terms (AGB) only cover customers. The list is read page by page.",
+      "list_urls": [
+        "https://job.zfv.ch/zfv/",
+        "https://job.zfv.ch/zfv/?page=2",
+        "https://job.zfv.ch/zfv/?page=3",
+        "https://job.zfv.ch/zfv/?page=4",
+        "https://job.zfv.ch/zfv/?page=5",
+        "https://job.zfv.ch/zfv/?page=6",
+        "https://job.zfv.ch/zfv/?page=7",
+        "https://job.zfv.ch/zfv/?page=8",
+        "https://job.zfv.ch/zfv/?page=9",
+        "https://job.zfv.ch/zfv/?page=10"
+      ],
+      "link_pattern": "job\\.zfv\\.ch/zfv/job/details/\\d+",
+      "id_pattern": "/details/(\\d+)",
+      "title_selector": "h1",
+      "enabled": true
     }
   ],
   "_help_sitemap_sites": "Employer and agency sites read from their job sitemap (the ad list they publish for Google). sitemaps = sitemap or sitemap-index addresses; sitemap_filter = regex a sub-sitemap of an index must match; link_pattern = regex an ad address must match; id_pattern = regex whose first group is the ad's id; max_new_per_scan = ad pages read per scan (skilled titles are skipped before reading). robots.txt is always followed. Set enabled to false to switch a site off. text_selector = CSS selector of the ad text when the page has no full JobPosting text; only_entry_titles = read only ads whose title looks entry-level (entry_words = extra such words for this site).",
@@ -130,6 +154,106 @@
       "id_pattern": "/de/job/[^/]+/[^/]+/(\\d+)",
       "enabled": true,
       "text_selector": "section.details-block"
+    },
+    {
+      "id": "hotelgastrojobs",
+      "group": "portals",
+      "name": "HotelGastroJobs",
+      "company": "HotelGastroJobs",
+      "homepage": "https://hotelgastrojobs.ch/jobs/",
+      "note": "Hotel and restaurant ads (kitchen help, cleaning, housekeeping; winter and summer season, many with staff housing). robots.txt allows everything and publishes the job sitemap; the site has no terms of use page. Each ad links to the employer's own page; the page here gives place, workload and tags only, so ads are judged on little text.",
+      "sitemaps": [
+        "https://hotelgastrojobs.ch/job-sitemap.xml"
+      ],
+      "link_pattern": "hotelgastrojobs\\.ch/job/[^/]+/?$",
+      "id_pattern": "/job/([^/]+)/?$",
+      "text_selector": "div.sjb-single__grid",
+      "enabled": true
+    },
+    {
+      "id": "swisspost",
+      "group": "companies",
+      "name": "Swiss Post",
+      "company": "Swiss Post",
+      "homepage": "https://job.post.ch/search?locale=en_US",
+      "note": "Parcel sorting, delivery and logistics, about 300 ads. job.post.ch's robots.txt allows the ad pages and publishes the job sitemap; the Post's legal notice and terms have no rule against reading. German is usually needed.",
+      "sitemaps": [
+        "https://job.post.ch/sitemap.xml"
+      ],
+      "link_pattern": "job\\.post\\.ch/job/",
+      "id_pattern": "/job/[^/]+/(\\d+)/?$",
+      "enabled": true
+    },
+    {
+      "id": "spar",
+      "group": "companies",
+      "name": "SPAR Switzerland",
+      "company": "SPAR",
+      "homepage": "https://www.jobs.spar.ch/",
+      "note": "SPAR shops and wholesale (about 150 ads, many apprenticeships). jobs.spar.ch's robots.txt allows the ad pages and publishes the job sitemap; the imprint and terms have no rule against reading.",
+      "sitemaps": [
+        "https://www.jobs.spar.ch/sitemap.xml"
+      ],
+      "link_pattern": "jobs\\.spar\\.ch/SPAR/job/",
+      "id_pattern": "/(\\d+)/?$",
+      "enabled": true
+    },
+    {
+      "id": "honegger",
+      "group": "companies",
+      "name": "Honegger (building cleaning)",
+      "company": "Honegger",
+      "homepage": "https://honegger.ch/jobs",
+      "note": "Building cleaning across Switzerland, about 25 ads (German pages). robots.txt allows everything and publishes the job sitemap; the imprint has no rule against reading.",
+      "sitemaps": [
+        "https://honegger.ch/jobs-sitemap.xml"
+      ],
+      "link_pattern": "honegger\\.ch/job/",
+      "id_pattern": "/job/([^/]+)/?$",
+      "enabled": true
+    },
+    {
+      "id": "bellfood",
+      "group": "companies",
+      "name": "Bell Food Group",
+      "company": "Bell Food Group",
+      "homepage": "https://career.bellfoodgroup.com/",
+      "note": "Food production, packing and cleaning. The career site lists the whole group, so ads with a German or other foreign address are dropped. robots.txt allows the ad pages; its imprint and privacy page have no rule against reading.",
+      "sitemaps": [
+        "https://career.bellfoodgroup.com/sitemap.job.xml"
+      ],
+      "link_pattern": "career\\.bellfoodgroup\\.com/(?:de/stelle|fr/emploi)/",
+      "id_pattern": "-(\\d+)/?$",
+      "skip_text": "(?m)^(?:\\d{5}|\\d{2}-\\d{3})\\s+\\S",
+      "enabled": true
+    },
+    {
+      "id": "zermatt",
+      "group": "companies",
+      "name": "Zermatt Bergbahnen",
+      "company": "Zermatt Bergbahnen",
+      "homepage": "https://www.matterhornparadise.ch/de/ueber-uns/job-und-karriere",
+      "note": "Lift and ski-area jobs (only a handful of ads, many apprenticeships). robots.txt allows everything and publishes the job sitemap; the imprint only asks that copied content names Zermatt Bergbahnen.",
+      "sitemaps": [
+        "https://www.matterhornparadise.ch/sitemap.job.xml"
+      ],
+      "link_pattern": "matterhornparadise\\.ch/.*_job_\\d+$",
+      "id_pattern": "_job_(\\d+)$",
+      "enabled": true
+    },
+    {
+      "id": "davosklosters",
+      "group": "companies",
+      "name": "Davos Klosters Bergbahnen / Mountain Hotels",
+      "company": "Davos Klosters Bergbahnen",
+      "homepage": "https://www.davosklostersmountains.ch/de/mountains/stellenangebote",
+      "note": "Lifts, restaurants and the Mountain Hotels in Davos (staff housing is often offered). Only a few ads in the sitemap at a time. robots.txt allows everything.",
+      "sitemaps": [
+        "https://www.davosklostersmountains.ch/sitemap/sitemap.job.xml"
+      ],
+      "link_pattern": "stellenangebote/[^/]+_j_\\d+$",
+      "id_pattern": "_j_(\\d+)$",
+      "enabled": true
     }
   ]
 }

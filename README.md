@@ -86,6 +86,8 @@ what is stored is ignored, so a broken site cannot close everything.
 | Job-Room (government) | Scanned automatically |
 | PROMAN | Scanned automatically (settings in `modules/jobs/sources/sites.json`) |
 | McDonald's (in English), Lidl, Coop, Migros group incl. Denner, Randstad, Manpower | Scanned automatically from the job list each site publishes for Google (its sitemap), following robots.txt. Skilled titles (manager, Elektriker...) are skipped without being opened; up to 30 new ads per site per scan are read, entry-level titles first, the rest in later scans. Settings under `sitemap_sites` in `sites.json`. Coop's ad pages show only title, place and workload, so Coop ads are judged on the title alone and never count as a Good match |
+| HotelGastroJobs, Swiss Post, SPAR, Honegger, Bell Food Group (Swiss ads only), Zermatt Bergbahnen, Davos Klosters Bergbahnen / Mountain Hotels | Scanned automatically from their job sitemap, following robots.txt (checked 2026-12-01: no terms against reading). Settings under `sitemap_sites` in `sites.json`; `skip_text` drops foreign ads |
+| ZFV | Scanned automatically from its job board list pages (job.zfv.ch) |
 | ValJob | Switched off: its terms forbid robots. Browse https://www.valjob.ch/liste-des-annonces/ and use the **Send to SVICA** bookmark |
 | jobs.ch, jobup.ch, hotelcareer.ch, Indeed, EURES, Coople, SkiJobs.com/Natives, BestSkiJobs, Adecco, agrarjobs.ch | Their rules forbid bots. Open the ready-made searches on "jobs.ch, jobup.ch and more" and click the **Send to SVICA** bookmark on a results page or an ad |
 
