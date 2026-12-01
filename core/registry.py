@@ -21,6 +21,8 @@ class Module:
     enabled: bool = True
     soon: bool = False  # shown greyed out in the menu, "coming soon"
     description: str = ""
+    # Optional: returns this module's data for the Home page (core/templates/home.html renders it)
+    home_summary: Optional[Callable[[sqlite3.Connection], dict]] = None
 
     @property
     def url(self) -> str:

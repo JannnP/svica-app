@@ -1,18 +1,139 @@
 {% extends "base.html" %}
+{% block title %}Today · SVICA{% endblock %}
 {% block content %}
-<h1>SVICA</h1>
-<p class="lead">Pick an area to start.</p>
-<div class="tiles">
-  {% for m in menu_modules %}
-    {% if m.soon %}
-      <div class="tile soon" style="--c: {{ m.colour }}">
-        <h2>{{ m.name }}</h2><p>{{ m.description }}</p><small>Coming soon</small>
-      </div>
-    {% elif m.enabled %}
-      <a class="tile" style="--c: {{ m.colour }}" href="{{ m.url }}">
-        <h2>{{ m.name }}</h2><p>{{ m.description }}</p>
-      </a>
+{% set j = s.get('jobs') %}
+{% set h = s.get('hidden_jobs') %}
+
+<header class="home-head">
+  <div>
+    <h1>Today</h1>
+    {% if j %}
+    <p class="lead home-scan">
+      {% if j.last_scan %}
+        <span class="{{ 'stale' if j.stale else '' }}" title="{{ j.last_scan|replace('T', ' ') }}">Last scan <b>{{ j.last_scan_ago }}</b></span>
+        {% if j.broken %}· <span class="warn-text">{{ j.broken|length }} site{{ 's' if j.broken|length > 1 }} failed: {{ j.broken|join(', ') }}</span>{% endif %}
+      {% else %}
+        Not scanned yet
+      {% endif %}
+    </p>
     {% endif %}
-  {% endfor %}
+  </div>
+  {% if j %}
+  <div class="home-head-actions">
+    <a class="btn ghost" href="{{ url_for('jobs.filters') }}">Filters</a>
+    <form method="post" action="{{ url_for('jobs.scan') }}"><button class="btn" data-busy="Scanning… a few minutes">Scan job sites</button></form>
+  </div>
+  {% endif %}
+</header>
+
+{% if j and not j.any_ads and not j.last_scan %}
+  <div class="empty home-empty">
+    <div class="empty-icon" aria-hidden="true">🔎</div>
+    <p>No jobs yet. Choose where and what to search, then press <b>Scan job sites</b>.</p>
+    <a class="btn light" href="{{ url_for('jobs.filters') }}">Set places and job types</a>
+  </div>
+{% else %}
+
+{% if j %}
+<nav class="stats" aria-label="Your job search in numbers">
+  <a class="stat" href="{{ url_for('jobs.index', tab='good') }}">
+    <span class="stat-num">{{ j.todo_count }}</span>
+    <span class="stat-label">Good matches to check{% if j.new_good %} <span class="badge new">{{ j.new_good }} new</span>{% endif %}</span>
+  </a>
+  <a class="stat" href="{{ url_for('jobs.index', tab='saved') }}">
+    <span class="stat-num">{{ j.saved }}</span><span class="stat-label">Saved, not applied</span>
+  </a>
+  <a class="stat" href="{{ url_for('jobs.index', tab='applied') }}">
+    <span class="stat-num">{{ j.applied + (h.sent if h else 0) }}</span>
+    <span class="stat-label">Applied{% if h and h.sent %} <span class="muted">({{ h.sent }} direct)</span>{% endif %}</span>
+  </a>
+  {% if h %}
+  <a class="stat" href="{{ url_for('hidden_jobs.index', tab='applications') }}">
+    <span class="stat-num">{{ h.replies }}</span><span class="stat-label">Replies from employers</span>
+  </a>
+  {% endif %}
+</nav>
+{% endif %}
+
+<div class="home-grid">
+  {% if j %}
+  <section aria-labelledby="apply-next">
+    <div class="section-head">
+      <h2 id="apply-next">Apply next</h2>
+      {% if j.todo_count > j.top|length %}<a class="btn ghost small" href="{{ url_for('jobs.index', tab='good') }}">All {{ j.todo_count }} →</a>{% endif %}
+    </div>
+    {% for r in j.top %}
+      <article class="card good job-row">
+        <div class="job-main">
+          <h3>
+            <a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>
+            {% if r.is_new %}<span class="badge new">new</span>{% endif %}
+            {% if r.scam_flags %}<span class="badge danger">check for scam</span>{% endif %}
+          </h3>
+          <div class="meta">
+            {{ r.company or 'Company not given' }} ·
+            <span class="lang-{{ r.lang_region or 'x' }}">{{ r.location or 'Place unknown' }}{% if r.canton %} ({{ r.canton }}){% endif %}</span>
+            {% if r.posted %}· posted {{ r.posted[:10] }}{% endif %}
+          </div>
+          {% set ok = r.reasons|selectattr('effect', 'equalto', 'ok')|list %}
+          {% if ok %}
+          <div class="phrases">{% for x in ok[:2] %}<span class="phrase ok">{{ x.phrase }}</span>{% endfor %}</div>
+          {% endif %}
+        </div>
+        <form class="job-act" method="post" action="{{ url_for('jobs.status', listing_id=r.id) }}">
+          <button class="btn light small" name="status" value="applied">Mark applied</button>
+        </form>
+      </article>
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon" aria-hidden="true">✓</div>
+        {% if j.likely_count %}
+          <p>No Good matches left to check. {{ j.likely_count }} Possible ad{{ 's' if j.likely_count > 1 }} rated <b>Likely</b> are worth a look.</p>
+          <a class="btn light" href="{{ url_for('jobs.index', tab='possible') }}">See Likely ads</a>
+        {% else %}
+          <p>No Good matches left to check. Scan again later, or send ads from jobs.ch with the bookmark.</p>
+          <a class="btn light" href="{{ url_for('jobs.assisted') }}">Other job sites</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if h %}
+  <section class="follow-up" aria-labelledby="follow-up">
+    <h2 id="follow-up">Follow up</h2>
+    <ul class="todo">
+      {% for a in h.due[:5] %}
+        <li>
+          <a href="{{ url_for('hidden_jobs.index', tab='applications') }}">
+            <span class="badge danger">due</span>
+            <span class="todo-text"><b>{{ a.employer }}</b><small class="muted">Sent {{ a.sent_label }} · {% if a.days_late %}{{ a.days_late }} day{{ 's' if a.days_late > 1 }} late{% else %}due today{% endif %}</small></span>
+          </a>
+        </li>
+      {% endfor %}
+      {% if h.due|length > 5 %}<li class="todo-more"><a href="{{ url_for('hidden_jobs.index', tab='applications') }}">{{ h.due|length - 5 }} more follow-ups →</a></li>{% endif %}
+      {% if h and h.changed %}
+        <li>
+          <a href="{{ url_for('hidden_jobs.index', tab=h.changed[0].industry) }}">
+            <span class="badge possible">changed</span>
+            <span class="todo-text"><b>{{ h.changed|length }} career page{{ 's' if h.changed|length > 1 }} changed</b><small class="muted">{{ h.changed[:3]|map(attribute='name')|join(', ') }}{% if h.changed|length > 3 %} +{{ h.changed|length - 3 }}{% endif %}</small></span>
+          </a>
+        </li>
+      {% endif %}
+      {% for season in h.season_now %}
+        <li>
+          <a href="{{ url_for('hidden_jobs.index', tab='season') }}">
+            <span class="badge good">now</span>
+            <span class="todo-text"><b>Resorts are hiring</b><small class="muted">{{ season.name }}</small></span>
+          </a>
+        </li>
+      {% endfor %}
+      {% if not (h.due or h.changed or h.season_now) %}
+        <li class="todo-none muted">Nothing to follow up right now.</li>
+      {% endif %}
+    </ul>
+  </section>
+  {% endif %}
 </div>
+{% endif %}
 {% endblock %}

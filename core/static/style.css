@@ -284,16 +284,62 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 
 /* ---------- 5. Page-specific ---------- */
 
-/* Home */
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
-.tile {
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--space-4);
-  box-shadow: inset 0 4px 0 var(--c); text-decoration: none; transition: border-color var(--dur-fast) var(--ease);
+/* Home ("Today"): last scan + Scan, numbers, Apply next, Follow up */
+.home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3) var(--space-4); flex-wrap: wrap; }
+.home-head-actions { display: flex; align-items: center; gap: var(--space-2); }
+.home-head-actions form { margin: 0; }
+.home-scan .stale { color: var(--possible); }
+.warn-text { color: var(--danger); font-weight: 600; }
+.home-empty { margin-top: var(--space-5); }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-5) 0 0; }
+.stat {
+  display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-4); text-decoration: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card);
+  transition: border-color var(--dur-fast) var(--ease);
 }
-.tile:hover { border-color: var(--c); color: inherit; }
-.tile.soon { opacity: .6; }
-.tile h2 { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-title); }
-.tile p { margin: 0; color: var(--muted); }
+.stat:hover { border-color: var(--accent); color: inherit; }
+.stat-num { font-size: var(--fs-display); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: var(--fs-small); color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+
+.home-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 0 var(--space-5); align-items: start; }
+.home-grid > section:only-child { grid-column: 1 / -1; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.section-head h2 { margin-bottom: var(--space-3); }
+
+.job-row { display: flex; align-items: flex-start; gap: var(--space-3); }
+.job-row .job-main { flex: 1; min-width: 0; }
+.job-row .phrases { margin-bottom: 0; }
+.job-act { margin: 0; flex: none; }
+
+.todo { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); }
+.todo li + li { border-top: 1px solid var(--line); }
+.todo a { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); text-decoration: none; min-height: 44px; }
+.todo a:hover { background: var(--panel-2); color: inherit; }
+.todo li:first-child a { border-radius: var(--r-card) var(--r-card) 0 0; }
+.todo li:last-child a { border-radius: 0 0 var(--r-card) var(--r-card); }
+.todo li:only-child a { border-radius: var(--r-card); }
+.todo .badge { margin-top: 2px; flex: none; min-width: 64px; justify-content: center; }
+.todo-text { display: flex; flex-direction: column; min-width: 0; }
+.todo-text small { font-size: var(--fs-small); }
+.todo-more a { color: var(--muted); font-size: var(--fs-small); }
+.todo-none { padding: var(--space-3) var(--space-4); }
+
+@media (max-width: 1000px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-grid .follow-up { order: -1; }  /* stacked: the few time-sensitive follow-ups go first */
+}
+@media (max-width: 760px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+  .stat-num { font-size: var(--fs-section); }
+  .home-head { align-items: stretch; }
+  .home-head-actions { width: 100%; }
+  .home-head-actions form { flex: 1; }
+  .home-head-actions form .btn { width: 100%; }
+}
+@media (max-width: 440px) {
+  .job-row { flex-direction: column; gap: var(--space-2); }
+}
 
 /* Jobs: source status, chance bar, translation */
 .src-status { display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: var(--fs-small); }

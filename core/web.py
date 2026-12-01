@@ -5,7 +5,7 @@ import os
 
 from flask import Flask, render_template
 
-from core.db import DEFAULT_DB, close_db, connect, init_core
+from core.db import DEFAULT_DB, close_db, connect, get_db, init_core
 from core.registry import discover_modules
 
 
@@ -38,6 +38,10 @@ def create_app(db_path: str | None = None) -> Flask:
 
     @app.route("/")
     def home():
-        return render_template("home.html")
+        conn = get_db()
+        summary = {m.id: m.home_summary(conn) for m in modules if m.enabled and m.home_summary}
+        # Home's main action is a Jobs scan, so it borrows the Jobs colour (the slate fallback is unreadable in dark mode)
+        accent = next((m.colour for m in modules if m.id == "jobs" and m.enabled), None)
+        return render_template("home.html", s=summary, accent=accent)
 
     return app
