@@ -170,3 +170,24 @@ def test_place_canton(location, region, code):
     from modules.jobs.sources.sitemap_site import place_canton
 
     assert place_canton(location, region) == code
+
+
+def test_checked_employer_sites_are_registered():
+    auto = {s.id for s in all_sources() if s.mode == "auto"}
+    assert {"hotelgastrojobs", "swisspost", "spar", "honegger", "bellfood", "zermatt", "davosklosters", "zfv"} <= auto
+    assisted = {s.id for s in all_sources() if s.mode == "assisted"}
+    assert not ({"swisspost", "spar", "honegger", "bellfood", "zfv", "denner"} & assisted)  # no duplicate manual rows
+
+
+def test_skip_text_drops_foreign_ads(monkeypatch):
+    import modules.jobs.sources.sitemap_site as ss
+    site = SitemapSite(cfg("bellfood"))
+    de = "Produktionshelfer\nBell Deutschland GmbH & Co. KG\nKönigstraße 3\n26676 Harkebrügge"
+    ch = "Produktionshelfer\nBell Schweiz AG\nElsässerstrasse 174\n4056 Basel"
+    pages = {"https://career.bellfoodgroup.com/de/stelle/a-1": de, "https://career.bellfoodgroup.com/de/stelle/b-2": ch}
+    monkeypatch.setattr(site, "plan", lambda q, k: [(u, u[-1], "x") for u in pages])
+    monkeypatch.setattr(site, "allowed", lambda u: True)
+    monkeypatch.setattr(site, "get", lambda u: type("R", (), {"text": f"<html><body><main><h1>Produktionshelfer</h1>{pages[u].replace(chr(10), '<br>')}</main></body></html>"})())
+    ads = site.fetch(SearchQuery(), set())
+    assert [a.source_id for a in ads] == ["2"]
+    assert "1" in ss._REJECTED["bellfood"]

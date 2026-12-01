@@ -36,6 +36,7 @@ FIRST_SCAN_ADS = 150  # ad pages read on a site's first scan (and the backlog of
 MAX_NEW_ADS_PER_SCAN = 40     # default ad pages per site per scan (sites.json can change it)
 SITEMAP_CACHE_SECONDS = 6 * 3600
 _SITEMAP_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
+_REJECTED: dict[str, set[str]] = {}   # site id -> ad ids read once and dropped by "skip_text" (not read again this run)
 
 LOC = re.compile(r"<loc>\s*(.*?)\s*</loc>", re.S | re.I)
 URL_BLOCK = re.compile(r"<(url|sitemap)>(.*?)</\1>", re.S | re.I)
@@ -424,7 +425,7 @@ class SitemapSite(Source):
         self.live_ids = {m.group(1) for url, _ in addresses if (m := id_re.search(url))}
         for url, mod in addresses:
             m = id_re.search(url)
-            if not m or m.group(1) in known_ids or m.group(1) in picked:
+            if not m or m.group(1) in known_ids or m.group(1) in picked or m.group(1) in _REJECTED.get(self.id, ()):
                 continue
             guess = slug_title(url, self.cfg["id_pattern"])
             kind = classify_title(guess, [*query.keywords, *self.cfg.get("entry_words", [])])
@@ -459,6 +460,10 @@ class SitemapSite(Source):
                 failures += 1
                 continue
             if wanted and lst.canton and lst.canton not in wanted:
+                continue
+            skip = self.cfg.get("skip_text")  # regex: ads whose text matches are not Swiss jobs (e.g. a German postcode)
+            if skip and re.search(skip, lst.text):
+                _REJECTED.setdefault(self.id, set()).add(sid)
                 continue
             out.append(lst)
         if failures and not out:
