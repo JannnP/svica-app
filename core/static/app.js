@@ -115,6 +115,9 @@ document.addEventListener("click", async (e) => {
 function openHashTarget() {
   const el = location.hash && document.getElementById(location.hash.slice(1));
   if (el && el.tagName === "DETAILS") el.open = true;
+  // A link to one place inside a job's place list opens that list.
+  const inner = el && el.closest && el.closest("details");
+  if (inner) { inner.open = true; el.scrollIntoView({ block: "center" }); }
 }
 addEventListener("hashchange", openHashTarget);
 openHashTarget();

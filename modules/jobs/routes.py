@@ -13,7 +13,7 @@ from core.db import get_db
 from core.settings import get_setting, set_setting
 from modules.jobs.matcher import PREVIEW_MARK, load_rules, skill_options
 from modules.jobs import bg_scan, history, translate
-from modules.jobs.models import (Listing, clear_results, count_by_bucket, list_listings, set_status, source_runs)
+from modules.jobs.models import (Listing, clear_results, list_listings, set_status, source_runs)
 from modules.jobs.regions import CANTONS, LANG_NAMES, distance_km, language_region, town_by_name, towns
 from modules.jobs.scan import (OLD_DEFAULT_KEYWORDS, families, jobroom_codes_for, keywords_for, rescore_all,
                                store_listings)
@@ -77,9 +77,11 @@ def index():
     rows = _near_filter(rows, p)
     _add_translations(conn, rows)
     _card_view(rows)
-    counts = count_by_bucket(conn, cantons)
-    counts["saved"] = len(list_listings(conn, None, cantons, status="saved"))
-    counts["applied"] = len(list_listings(conn, None, cantons, status="applied"))
+    rows = group_rows(rows)
+    # Tab counts count jobs, not ads: the same job in 15 places is one.
+    counts = {b: len(group_rows(list_listings(conn, {b}, cantons))) for b in ("good", "possible", "hidden")}
+    counts["saved"] = len(group_rows(list_listings(conn, None, cantons, status="saved")))
+    counts["applied"] = len(group_rows(list_listings(conn, None, cantons, status="applied")))
     auto = [s for s in all_sources() if s.mode == "auto"]
     runs = source_runs(conn)
     done = [runs[s.id] for s in auto if s.id in runs]
@@ -109,6 +111,49 @@ def _card_view(rows) -> None:
         r["site"] = host[4:] if host.startswith("www.") else host
         ordered = sorted(r["reasons"], key=lambda x: (_REASON_ORDER.get(x["effect"], 2), _GROUP_ORDER.get(x["group"], 5)))
         r["top_reasons"], r["more_reasons"] = ordered[:CARD_TAGS], ordered[CARD_TAGS:]
+
+
+_GENDER_RE = re.compile(r"\(?\b[mwfd]\s*/\s*[mwfdx](\s*/\s*[mwfdx])?\b\)?", re.I)
+_POSTCODE_RE = re.compile(r"^\d{4}\s+")
+
+
+def _norm_title(title: str) -> str:
+    """'Crew Member (m/f/d)' and 'crew member' are the same job."""
+    t = _GENDER_RE.sub(" ", title or "").lower()
+    return re.sub(r"[^\w%]+", " ", t).strip()
+
+
+def group_rows(rows: list[dict]) -> list[dict]:
+    """Same company + same title + same group = one job offered in several places.
+    Done at display time only; every ad stays its own row in the database.
+    A row with several places gets r["locations"] (best first, nearest first if a home town is set) and r["n"].
+    Ads without a company name are never merged: we cannot tell they are the same employer."""
+    groups: dict[tuple, dict] = {}
+    out: list[dict] = []
+    for r in rows:
+        company = (r["company"] or "").strip().lower()
+        if not company:
+            out.append(r)
+            continue
+        key = (company, _norm_title(r["title"]), r["bucket"])
+        g = groups.get(key)
+        if g is None:
+            groups[key] = g = r  # rows arrive best first, so the first one carries the group's score
+            g["locations"] = [r]
+            out.append(r)
+        else:
+            g["locations"].append(r)
+            g["is_new"] = g.get("is_new") or r.get("is_new")
+    for g in groups.values():
+        locs = g["locations"]
+        g["n"] = len(locs)
+        if len(locs) > 1:
+            locs.sort(key=lambda x: (x.get("distance", 10**6), -(x["likelihood"] or 0), _POSTCODE_RE.sub("", x["location"] or "")))
+            names = [_POSTCODE_RE.sub("", x["location"] or "") or "Place unknown" for x in locs]
+            g["places"] = list(dict.fromkeys(names))  # same town twice is listed once
+            regions = list(dict.fromkeys(x["region_name"] for x in locs if x.get("region_name")))
+            g["region_name"] = regions[0] if len(regions) == 1 else ("Several regions" if regions else "")
+    return out
 
 
 def _add_translations(conn, rows) -> None:
@@ -222,7 +267,24 @@ def scan_run(run_id: int):
 def status(listing_id: int):
     value = request.form.get("status") or None
     set_status(get_db(), listing_id, None if value == "clear" else value)
-    return redirect(request.referrer or url_for("jobs.index"))
+    return _back(f"loc-{listing_id}")
+
+
+@bp.post("/status")
+def status_many():
+    """'Not for me' on a job that is offered in several places hides all of them."""
+    value = request.form.get("status") or None
+    conn = get_db()
+    for lid in request.form.getlist("ids"):
+        if lid.isdigit():
+            set_status(conn, int(lid), None if value == "clear" else value)
+    return _back("")
+
+
+def _back(anchor: str):
+    """Back to the list the click came from, scrolled to the ad (and its place list kept open)."""
+    target = (request.referrer or url_for("jobs.index")).split("#")[0]
+    return redirect(target + (f"#{anchor}" if anchor else ""))
 
 
 @bp.route("/filters", methods=["GET", "POST"])

@@ -1,13 +1,20 @@
 {# One job ad. Order = what decides "apply or not": score, title, where + language, the deciding reasons, actions.
    show_bucket: on Saved / Applied / import result the card can come from any group, so it says which. #}
 {% set tier_names = {'good': 'Good match', 'likely': 'Likely', 'maybe': 'Maybe', 'long_shot': 'Long shot', 'unlikely': 'Very unlikely'} %}
+{% macro status_btn(m, val, label, cls) %}
+  <form method="post" action="{{ url_for('jobs.status', listing_id=m.id) }}">
+    <input type="hidden" name="status" value="{{ 'clear' if m.status == val else val }}">
+    <button class="btn small {{ cls }}{% if m.status == val %} on{% endif %}"
+            {% if m.status == val %}aria-pressed="true" title="Click to undo"{% endif %}>{{ ('✓ ' ~ {'saved':'Saved','applied':'Applied','not_for_me':'Not for me'}[val]) if m.status == val else label }}</button>
+  </form>
+{% endmacro %}
+{% set locs = r.locations if r.locations is defined and r.n > 1 else none %}
 {% set scored = r.bucket != 'hidden' and r.likelihood %}
-<article class="card job {{ r.bucket }}{% if r.tier and r.bucket != 'hidden' %} tier-{{ r.tier }}{% endif %}">
+<article id="loc-{{ r.id }}" class="card job {{ r.bucket }}{% if r.tier and r.bucket != 'hidden' %} tier-{{ r.tier }}{% endif %}">
   <div class="job-score{% if not scored %} none{% endif %}"
        {% if scored %}title="Chance of getting this job: {{ r.likelihood }} of 100 (confidence: {{ r.confidence }})"{% endif %}>
     {% if scored %}
       <span class="job-score-num">{{ r.likelihood }}</span>
-      <span class="job-score-bar" aria-hidden="true"><span style="width: {{ r.likelihood }}%"></span></span>
     {% else %}
       <span class="job-score-num" aria-label="No score">–</span>
     {% endif %}
@@ -24,9 +31,13 @@
       {% endif %}
     </h3>
     <div class="meta">
-      <span class="lang-{{ r.lang_region or 'x' }}">{{ r.location or 'Place unknown' }}{% if r.canton %} ({{ r.canton }}){% endif %}</span>
+      {% if locs %}
+        <span>{{ r.n }} places</span>
+      {% else %}
+        <span>{{ r.location or 'Place unknown' }}{% if r.canton %} ({{ r.canton }}){% endif %}</span>
+      {% endif %}
       {% if r.region_name %}<span class="job-region">{{ r.region_name }}</span>{% endif %}
-      {% if r.distance is defined %}<span>{{ r.distance }} km away</span>{% endif %}
+      {% if not locs and r.distance is defined %}<span>{{ r.distance }} km away</span>{% endif %}
       <span>{{ r.company or 'Company not given' }}</span>
     </div>
 
@@ -38,6 +49,26 @@
     </div>
     {% else %}
     <div class="phrases"><span class="muted">No language or experience wording found. Read the ad to be sure.</span></div>
+    {% endif %}
+
+    {% if locs %}
+    <details class="job-locs" id="locs-{{ r.id }}">
+      <summary><span class="job-locs-label">Pick a place</span> <span class="job-locs-names">{{ r.places[:3]|join(', ') }}{% if r.places|length > 3 %} +{{ r.places|length - 3 }}{% endif %}</span></summary>
+      <ul>
+        {% for m in locs %}
+        <li id="loc-{{ m.id }}">
+          <span class="job-locs-place">{{ m.location or 'Place unknown' }}{% if m.canton %} ({{ m.canton }}){% endif %}
+            {% if m.distance is defined %}<small class="muted">{{ m.distance }} km</small>{% endif %}
+            {% if m.posted %}<small class="muted">posted {{ m.posted[:10] }}</small>{% endif %}</span>
+          <span class="job-locs-actions">
+            <a class="btn small light" href="{{ m.url }}" target="_blank" rel="noopener">Open ad ↗</a>
+            {{ status_btn(m, 'saved', 'Save', 'light') }}
+            {{ status_btn(m, 'applied', 'Applied', 'light') }}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
     {% endif %}
 
     {% if r.can_translate %}
@@ -60,7 +91,7 @@
         {% endif %}
       </details>
       {% endif %}
-      <span>{{ r.site }}{% if r.posted %} · posted {{ r.posted[:10] }}{% endif %}</span>
+      <span>{{ r.site }}{% if r.posted and not locs %} · posted {{ r.posted[:10] }}{% endif %}</span>
       {% if r.can_translate %}
         <button type="button" class="link-btn js-translate" data-url="{{ url_for('jobs.translate_ad', listing_id=r.id) }}">Show ad in English</button>
       {% endif %}
@@ -68,13 +99,17 @@
   </div>
 
   <div class="job-actions">
-    <a class="btn small light" href="{{ r.url }}" target="_blank" rel="noopener">Open ad ↗</a>
-    {% for val, label, cls in [('saved','Save','light'),('applied','Applied','light'),('not_for_me','Not for me','ghost')] %}
-      <form method="post" action="{{ url_for('jobs.status', listing_id=r.id) }}">
-        <input type="hidden" name="status" value="{{ 'clear' if r.status == val else val }}">
-        <button class="btn small {{ cls }}{% if r.status == val %} on{% endif %}"
-                {% if r.status == val %}aria-pressed="true" title="Click to undo"{% endif %}>{{ ('✓ ' ~ {'saved':'Saved','applied':'Applied','not_for_me':'Not for me'}[val]) if r.status == val else label }}</button>
+    {% if locs %}
+      <form method="post" action="{{ url_for('jobs.status_many') }}">
+        {% for m in locs %}<input type="hidden" name="ids" value="{{ m.id }}">{% endfor %}
+        <input type="hidden" name="status" value="not_for_me">
+        <button class="btn small ghost" title="Hides this job in all {{ r.n }} places">Not for me (all {{ r.n }})</button>
       </form>
-    {% endfor %}
+    {% else %}
+      <a class="btn small light" href="{{ r.url }}" target="_blank" rel="noopener">Open ad ↗</a>
+      {{ status_btn(r, 'saved', 'Save', 'light') }}
+      {{ status_btn(r, 'applied', 'Applied', 'light') }}
+      {{ status_btn(r, 'not_for_me', 'Not for me', 'ghost') }}
+    {% endif %}
   </div>
 </article>
