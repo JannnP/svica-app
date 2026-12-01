@@ -5,7 +5,7 @@
   <form method="post" action="{{ url_for('jobs.status', listing_id=m.id) }}">
     <input type="hidden" name="status" value="{{ 'clear' if m.status == val else val }}">
     <button class="btn small {{ cls }}{% if m.status == val %} on{% endif %}"
-            {% if m.status == val %}aria-pressed="true" title="Click to undo"{% endif %}>{{ ('✓ ' ~ {'saved':'Saved','applied':'Applied','not_for_me':'Not for me'}[val]) if m.status == val else label }}</button>
+            {% if m.status == val %}aria-pressed="true" title="Click to undo"{% endif %}>{% if m.status == val %}{{ icon("check", "s") }}{{ {'saved':'Saved','applied':'Applied','not_for_me':'Not for me'}[val] }}{% else %}{{ label }}{% endif %}</button>
   </form>
 {% endmacro %}
 {% set locs = r.locations if r.locations is defined and r.n > 1 else none %}
@@ -41,7 +41,7 @@
       <span>{{ r.company or 'Company not given' }}</span>
     </div>
 
-    {% for f in r.scam_flags %}<div class="warn">⚠ {{ f }}</div>{% endfor %}
+    {% for f in r.scam_flags %}<div class="warn">{{ icon("triangle-alert", "s") }}{{ f }}</div>{% endfor %}
 
     {% if r.top_reasons %}
     <div class="phrases">
@@ -61,7 +61,7 @@
             {% if m.distance is defined %}<small class="muted">{{ m.distance }} km</small>{% endif %}
             {% if m.posted %}<small class="muted">posted {{ m.posted[:10] }}</small>{% endif %}</span>
           <span class="job-locs-actions">
-            <a class="btn small light" href="{{ m.url }}" target="_blank" rel="noopener">Open ad ↗</a>
+            <a class="btn small light" href="{{ m.url }}" target="_blank" rel="noopener">Open ad{{ icon("external-link", "s") }}</a>
             {{ status_btn(m, 'saved', 'Save', 'light') }}
             {{ status_btn(m, 'applied', 'Applied', 'light') }}
           </span>
@@ -106,7 +106,7 @@
         <button class="btn small ghost" title="Hides this job in all {{ r.n }} places">Not for me (all {{ r.n }})</button>
       </form>
     {% else %}
-      <a class="btn small light" href="{{ r.url }}" target="_blank" rel="noopener">Open ad ↗</a>
+      <a class="btn small light" href="{{ r.url }}" target="_blank" rel="noopener">Open ad{{ icon("external-link", "s") }}</a>
       {{ status_btn(r, 'saved', 'Save', 'light') }}
       {{ status_btn(r, 'applied', 'Applied', 'light') }}
       {{ status_btn(r, 'not_for_me', 'Not for me', 'ghost') }}

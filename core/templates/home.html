@@ -28,7 +28,7 @@
 
 {% if j and not j.any_ads and not j.last_scan %}
   <div class="empty home-empty">
-    <div class="empty-icon" aria-hidden="true">🔎</div>
+    <div class="empty-icon">{{ icon("search", "l") }}</div>
     <p>No jobs yet. Choose where and what to search, then press <b>Scan job sites</b>.</p>
     <a class="btn light" href="{{ url_for('jobs.filters') }}">Set places and job types</a>
   </div>
@@ -60,7 +60,7 @@
   <section aria-labelledby="apply-next">
     <div class="section-head">
       <h2 id="apply-next">Apply next</h2>
-      {% if j.todo_count > j.top|length %}<a class="btn ghost small" href="{{ url_for('jobs.index', tab='good') }}">All {{ j.todo_count }} →</a>{% endif %}
+      {% if j.todo_count > j.top|length %}<a class="btn ghost small" href="{{ url_for('jobs.index', tab='good') }}">All {{ j.todo_count }}{{ icon("arrow-right", "s") }}</a>{% endif %}
     </div>
     {% for r in j.top %}
       <article class="card good job-row">
@@ -86,7 +86,7 @@
       </article>
     {% else %}
       <div class="empty">
-        <div class="empty-icon" aria-hidden="true">✓</div>
+        <div class="empty-icon">{{ icon("check", "l") }}</div>
         {% if j.likely_count %}
           <p>No Good matches left to check. {{ j.likely_count }} Possible ad{{ 's' if j.likely_count > 1 }} rated <b>Likely</b> are worth a look.</p>
           <a class="btn light" href="{{ url_for('jobs.index', tab='possible') }}">See Likely ads</a>
@@ -111,7 +111,7 @@
           </a>
         </li>
       {% endfor %}
-      {% if h.due|length > 5 %}<li class="todo-more"><a href="{{ url_for('hidden_jobs.index', tab='applications') }}">{{ h.due|length - 5 }} more follow-ups →</a></li>{% endif %}
+      {% if h.due|length > 5 %}<li class="todo-more"><a href="{{ url_for('hidden_jobs.index', tab='applications') }}">{{ h.due|length - 5 }} more follow-ups{{ icon("arrow-right", "s") }}</a></li>{% endif %}
       {% if h and h.changed %}
         <li>
           <a href="{{ url_for('hidden_jobs.index', tab=h.changed[0].industry) }}">

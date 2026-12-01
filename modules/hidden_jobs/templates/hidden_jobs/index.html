@@ -61,8 +61,8 @@
           {% if e.changed %}
             <form method="post" action="{{ url_for('hidden_jobs.seen', employer_id=e.id) }}"><button class="btn small ghost">Seen it</button></form>
           {% endif %}
-          {% if e.careers_url %}<a class="btn small light" href="{{ e.careers_url }}" target="_blank" rel="noopener">Career page ↗</a>
-          {% elif e.social %}{% for label, url in e.social.items() %}{% if loop.first %}<a class="btn small light" href="{{ url }}" target="_blank" rel="noopener">{{ label }} ↗</a>{% endif %}{% endfor %}
+          {% if e.careers_url %}<a class="btn small light" href="{{ e.careers_url }}" target="_blank" rel="noopener">Career page{{ icon("external-link", "s") }}</a>
+          {% elif e.social %}{% for label, url in e.social.items() %}{% if loop.first %}<a class="btn small light" href="{{ url }}" target="_blank" rel="noopener">{{ label }}{{ icon("external-link", "s") }}</a>{% endif %}{% endfor %}
           {% else %}<span class="muted small-text">No career page, add a social link below</span>{% endif %}
         </div>
         <p class="emp-check">
@@ -73,7 +73,7 @@
         <details class="social">
           <summary>Social pages{% if e.social %} · {{ e.social|length }}{% endif %}{% if e.social_checked_on %} · checked {{ e.social_checked_on }}{% endif %}</summary>
           <div class="social-body">
-            {% if e.social %}<p class="social-links">{% for label, url in e.social.items() %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }} ↗</a>{% endfor %}</p>{% endif %}
+            {% if e.social %}<p class="social-links">{% for label, url in e.social.items() %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}{{ icon("external-link", "s") }}</a>{% endfor %}</p>{% endif %}
             <form method="post" action="{{ url_for('hidden_jobs.social', employer_id=e.id) }}" class="social-add">
               <select name="label" aria-label="Site"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>Website</option></select>
               <input type="url" name="url" placeholder="https://…" aria-label="Link" required>

@@ -14,7 +14,7 @@
     <a class="btn light" href="{{ url_for('jobs.filters') }}">Filters</a>
     <a class="btn light" href="{{ url_for('jobs.assisted') }}">jobs.ch &amp; more</a>
     <details class="menu-more">
-      <summary class="btn light menu-more-btn" aria-label="More actions" title="More actions">⋯</summary>
+      <summary class="btn light menu-more-btn" aria-label="More actions" title="More actions">{{ icon("ellipsis") }}</summary>
       <div class="menu-more-list">
         <form method="post" action="{{ url_for('jobs.rescore') }}">
           <button class="menu-more-item">Re-check all ads<small>After editing the rule files</small></button></form>
@@ -51,13 +51,13 @@
 
 {% if tab == 'hidden' and not p.show_hidden %}
   <div class="empty">
-    <div class="empty-icon" aria-hidden="true">🙈</div>
+    <div class="empty-icon">{{ icon("eye-off", "l") }}</div>
     <p>{{ counts.get('hidden', 0) }} ads are hidden: they ask for German above A2, French, experience or a diploma. They are kept, not deleted.</p>
     <a class="btn light" href="{{ url_for('jobs.filters') }}">Show them in Filters</a>
   </div>
 {% elif not rows %}
   <div class="empty">
-    <div class="empty-icon" aria-hidden="true">🔎</div>
+    <div class="empty-icon">{{ icon("search", "l") }}</div>
     <p>{% if tab in ('saved', 'applied') %}Nothing {{ tab }} yet. Use Save or Applied on an ad to keep it here.{% else %}No ads here yet. Press Scan, or send ads in from jobs.ch.{% endif %}</p>
     {% if tab in ('saved', 'applied') %}<a class="btn light" href="?tab=good">See good matches</a>
     {% else %}<a class="btn light" href="{{ url_for('jobs.assisted') }}">Send ads from jobs.ch</a>{% endif %}

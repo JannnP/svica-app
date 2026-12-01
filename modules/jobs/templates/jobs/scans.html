@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Scan history · Jobs · SVICA{% endblock %}
+{% from "_ui.html" import back_link %}
 {% block content %}
-<a class="back-link" href="{{ url_for('jobs.index') }}">← Jobs</a>
+{{ back_link(url_for('jobs.index'), 'Jobs') }}
 <h1>Scan history</h1>
 <p class="lead">Every scan, newest first. Open one to see which sites found something new and which failed.</p>
 
@@ -15,7 +16,7 @@
 
 {% if not runs %}
 <div class="empty">
-  <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+  <div class="empty-icon">{{ icon("clock", "l") }}</div>
   <p>No scans yet. Each scan you run will be listed here.</p>
   <form method="post" action="{{ url_for('jobs.scan') }}" data-scan><button class="btn">Scan now</button></form>
 </div>

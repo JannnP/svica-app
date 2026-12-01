@@ -6,6 +6,7 @@ import os
 from flask import Flask, render_template
 
 from core.db import DEFAULT_DB, close_db, connect, get_db, init_core
+from core.icons import icon
 from core.registry import discover_modules
 
 
@@ -30,6 +31,7 @@ def create_app(db_path: str | None = None) -> Flask:
         if m.enabled and m.blueprint is not None:
             app.register_blueprint(m.blueprint, url_prefix=m.url)
 
+    app.jinja_env.globals["icon"] = icon
     app.teardown_appcontext(close_db)
 
     @app.context_processor

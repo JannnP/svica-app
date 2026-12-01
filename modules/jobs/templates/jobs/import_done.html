@@ -4,7 +4,7 @@
 <h1>Sent to SVICA</h1>
 {% if error %}
   <div class="empty">
-    <div class="empty-icon" aria-hidden="true">⚠</div>
+    <div class="empty-icon">{{ icon("triangle-alert", "l") }}</div>
     <p>Nothing could be read from that page ({{ error }}). Open a single ad and click the bookmark again.</p>
     <a class="btn light" href="{{ url_for('jobs.assisted') }}">How the bookmark works</a>
   </div>

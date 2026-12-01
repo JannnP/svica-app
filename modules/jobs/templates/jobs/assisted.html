@@ -18,10 +18,10 @@
       {% set first = item.urls[words[0] ~ '|' ~ (places[0] if places else '')] %}
       <a class="btn small light site-open" href="{{ first }}" target="_blank" rel="noopener"
          data-urls='{{ item.urls|tojson }}' data-site="{{ s.id }}">
-        <span>Search <strong class="js-word">{{ words[0] }}</strong></span><span aria-hidden="true">↗</span></a>
+        <span>Search <strong class="js-word">{{ words[0] }}</strong></span>{{ icon("external-link", "s") }}</a>
     {% else %}
       <a class="btn small light site-open" href="{{ s.url_template }}" target="_blank" rel="noopener" data-site="{{ s.id }}">
-        <span>Open site</span><span aria-hidden="true">↗</span></a>
+        <span>Open site</span>{{ icon("external-link", "s") }}</a>
     {% endif %}
   </li>
 {% endmacro %}
@@ -34,7 +34,7 @@
 <details class="panel setup" id="setup" open>
   <summary>
     <span class="setup-todo">Set up the Send to SVICA button <span class="badge status">One time</span></span>
-    <span class="setup-done">✓ Send to SVICA button is set up <span class="muted">· show steps</span></span>
+    <span class="setup-done">{{ icon("check", "s") }} Send to SVICA button is set up <span class="muted">· show steps</span></span>
   </summary>
   <ol class="steps">
     <li>Show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> in Chrome and Edge.</li>

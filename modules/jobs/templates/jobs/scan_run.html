@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Scan {{ run.started_at[:16]|replace('T', ' ') }} · Jobs · SVICA{% endblock %}
+{% from "_ui.html" import back_link %}
 {% block content %}
-<a class="back-link" href="{{ url_for('jobs.scan_runs') }}">← Scan history</a>
+{{ back_link(url_for('jobs.scan_runs'), 'Scan history') }}
 <h1>Scan {{ run.started_at[:16]|replace('T', ' ') }}</h1>
 
 {% if run.status == 'running' %}
@@ -40,7 +41,7 @@
         <li>
           <span class="num site-score" title="Chance score">{{ a.likelihood }}</span>
           <span class="site-ad-title">{{ a.title }}<span class="muted"> · {{ a.location or 'place not given' }}</span></span>
-          <a class="btn light small" href="{{ a.url }}" target="_blank" rel="noopener">Open ad ↗</a>
+          <a class="btn light small" href="{{ a.url }}" target="_blank" rel="noopener">Open ad{{ icon("external-link", "s") }}</a>
         </li>
       {% endfor %}
       </ul>
