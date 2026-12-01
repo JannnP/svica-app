@@ -236,10 +236,14 @@ h2 { font-size: var(--fs-section); margin: var(--space-5) 0 var(--space-3); }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); white-space: nowrap;
-  text-decoration: none; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px;
+  text-decoration: none; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; position: relative;
 }
 .tab:hover { color: var(--text); }
-.tab.active { color: var(--text); font-weight: 600; border-bottom-color: var(--tc, var(--accent)); }
+.tab.active { color: var(--text); font-weight: 600; }
+.tab.active::after {  /* the underline: its own element so it can slide between tabs on page change */
+  content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; background: var(--tc, var(--accent));
+  view-transition-name: tab-line;
+}
 .tab.good { --tc: var(--good); } .tab.possible { --tc: var(--possible); } .tab.hidden { --tc: var(--hidden); }
 
 /* Panels and cards: one style, no coloured side stripes. Status is shown as a labelled tag or score;
@@ -853,3 +857,31 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
 .dirty-note { font-size: var(--fs-small); }
 .fsec-head .info { margin-left: var(--space-1); }
 .warn .ico { margin-right: var(--space-1); }
+
+/* ---------- Motion: page transitions (cross-document View Transitions) ----------
+   Supported browsers (Chrome/Edge 126+, Safari 18.2+) animate page changes; others just navigate as before.
+   Direction is set by the tiny script in base.html: deeper / back / sibling / tab. Only opacity + transform; ease-out only. */
+@view-transition { navigation: auto; }
+::view-transition { background: var(--bg); }
+.menu { view-transition-name: menu; }           /* menu / bottom bar stay put instead of flickering */
+#scan-island { view-transition-name: scan-island; }
+::view-transition-group(root), ::view-transition-group(menu), ::view-transition-group(scan-island) { animation-duration: 0s; }
+::view-transition-old(root), ::view-transition-new(root),
+::view-transition-old(menu), ::view-transition-new(menu),
+::view-transition-old(scan-island), ::view-transition-new(scan-island) {
+  animation-duration: var(--dur-fast); animation-timing-function: var(--ease);   /* sibling pages / tabs: quick crossfade */
+}
+::view-transition-group(tab-line) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(var(--vt-shift)); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(calc(-1 * var(--vt-shift))); } }
+@keyframes vt-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root { --vt-shift: 10px; }
+  :root:active-view-transition-type(deeper)::view-transition-new(root) { animation: vt-in-right var(--dur) var(--ease) both; }
+  :root:active-view-transition-type(back)::view-transition-new(root) { animation: vt-in-left var(--dur) var(--ease) both; }
+  :root:active-view-transition-type(deeper)::view-transition-old(root),
+  :root:active-view-transition-type(back)::view-transition-old(root) { animation: vt-out var(--dur-fast) var(--ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {  /* opacity only: no slide, the underline just swaps */
+  ::view-transition-group(tab-line) { animation-duration: 0s; }
+}
