@@ -96,7 +96,7 @@
         {% endif %}
       </details>
       {% endif %}
-      <span>{{ r.site }}{% if r.posted and not locs %} · posted {{ r.posted[:10] }}{% endif %}</span>
+      <span>{{ r.site }}{% if r.also_on %} · also on {{ r.also_on|join(', ') }}{% endif %}{% if r.posted and not locs %} · posted {{ r.posted[:10] }}{% endif %}</span>
       {% if r.can_translate %}
         <button type="button" class="link-btn js-translate" data-url="{{ url_for('jobs.translate_ad', listing_id=r.id) }}">Show ad in English</button>
       {% endif %}

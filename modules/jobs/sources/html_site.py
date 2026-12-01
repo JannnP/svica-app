@@ -70,6 +70,7 @@ class HtmlSite(Source):
         self.name = cfg["name"]
         self.homepage = cfg["homepage"]
         self.note = cfg.get("note", "")
+        self.group = cfg.get("group", self.group)
         self.min_interval = cfg.get("min_interval", 1.5)
 
     def fetch(self, query: SearchQuery, known_ids: set[str]) -> list[Listing]:
@@ -83,6 +84,7 @@ class HtmlSite(Source):
             raise RuntimeError("No job links found on the list page; the site layout may have changed.")
         self.live_ids = {m.group(1) for url, _ in links if (m := id_re.search(url))}
         out = []
+        self.backlog = 0
         for url, _text in links:
             m = id_re.search(url)
             if not m:
@@ -93,6 +95,7 @@ class HtmlSite(Source):
             r = self.get(url)
             out.append(parse_ad(r.text, url, sid, cfg))
             if len(out) >= MAX_NEW_ADS_PER_SCAN:
+                self.backlog = sum(1 for u, _ in links if (mm := id_re.search(u)) and mm.group(1) not in known_ids) - len(out)
                 break
         return out
 

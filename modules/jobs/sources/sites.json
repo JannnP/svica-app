@@ -3,6 +3,7 @@
   "sites": [
     {
       "id": "proman",
+      "group": "agency",
       "name": "PROMAN",
       "company": "PROMAN (staffing agency)",
       "homepage": "https://www.proman-group.ch/",
@@ -18,6 +19,7 @@
     },
     {
       "id": "valjob",
+      "group": "agency",
       "name": "ValJob",
       "company": "ValJob (staffing agency)",
       "homepage": "https://www.valjob.ch/liste-des-annonces/",
@@ -36,6 +38,7 @@
   "sitemap_sites": [
     {
       "id": "mcdonalds",
+      "group": "company",
       "name": "McDonald's Switzerland",
       "company": "McDonald's Switzerland",
       "homepage": "https://jobs.mcdonalds.ch/",
@@ -50,6 +53,7 @@
     },
     {
       "id": "lidl",
+      "group": "company",
       "name": "Lidl Switzerland",
       "company": "Lidl Schweiz",
       "homepage": "https://team.lidl.ch/de",
@@ -63,6 +67,7 @@
     },
     {
       "id": "coop",
+      "group": "company",
       "name": "Coop",
       "company": "Coop",
       "homepage": "https://jobs.coop.ch/",
@@ -85,6 +90,7 @@
     },
     {
       "id": "migros",
+      "group": "company",
       "name": "Migros group (incl. Denner)",
       "company": "Migros",
       "homepage": "https://jobs.migros.ch/",
@@ -98,6 +104,7 @@
     },
     {
       "id": "randstad",
+      "group": "agency",
       "name": "Randstad",
       "company": "Randstad (staffing agency)",
       "homepage": "https://www.randstad.ch/jobs/",
@@ -111,6 +118,7 @@
     },
     {
       "id": "manpower",
+      "group": "agency",
       "name": "Manpower",
       "company": "Manpower (staffing agency)",
       "homepage": "https://www.manpower.ch/de/jobsuche",

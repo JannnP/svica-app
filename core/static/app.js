@@ -29,7 +29,7 @@ addEventListener("pageshow", (e) => {
       let li = rows.get(src.id);
       if (!li) { li = document.createElement("li"); rows.set(src.id, li); }
       if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
-      const key = [src.status, src.new, src.count, src.reason].join("|");
+      const key = [src.status, src.new, src.count, src.reason, src.backlog].join("|");
       if (li.dataset.key === key) return;
       li.dataset.key = key; li.dataset.status = src.status;
       const state = document.createElement("span"); state.className = "isl-state";
@@ -45,6 +45,13 @@ addEventListener("pageshow", (e) => {
       else if (src.status === "error") note.textContent = src.reason || "failed";
       else if (src.new > 0) note.innerHTML = "<b>" + src.new + " new</b> · " + plural(src.count, "ad");
       else note.textContent = "nothing new · " + plural(src.count, "ad");
+      if (src.backlog > 0 && !label && src.status !== "error") {
+        note.append(" · ");
+        const cap = document.createElement("span"); cap.className = "isl-cap";
+        cap.title = "This scan's limit was reached. The rest is read on the next scan.";
+        cap.textContent = "cap reached, " + src.backlog + " more waiting";
+        note.append(cap);
+      }
       li.replaceChildren(state, name, note);
     });
     while (list.children.length > sites.length) list.lastChild.remove();

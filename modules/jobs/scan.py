@@ -117,13 +117,14 @@ def run_scan(conn: sqlite3.Connection, sources: list[Source], skills: set[str], 
         if progress:
             progress("start", src, None)
         src.live_ids = None
+        src.backlog = 0
         known = {r["source_id"] for r in conn.execute("SELECT source_id FROM listings WHERE source=?", (src.id,))}
         try:
             listings = src.fetch(query, known)
             n_new = store_listings(conn, listings, skills, families)
             live = refresh_live(conn, src.id, src.live_ids, src.live_complete) if src.live_ids else {"closed": 0}
             report.per_source[src.id] = {"name": src.name, "count": len(listings), "new": n_new, "error": None,
-                                         "closed": live["closed"]}
+                                         "closed": live["closed"], "backlog": src.backlog}
             report.new += n_new
             record_source_run(conn, src.id, len(listings), None)
         except Exception as exc:  # noqa: BLE001 - any failure of one site is reported, not raised

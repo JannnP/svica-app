@@ -48,7 +48,7 @@ def start(db_path: str, sources: list[Source], skills: set[str], query, families
         _state.update(
             state="running", started_at=_now(), finished_at=None, total=len(auto), done=0, current=auto[0].name if auto else None,
             new=0, ads=0, broken=[], error=None, run_id=None,
-            sources=[{"id": s.id, "name": s.name, "status": "pending", "count": 0, "new": 0, "reason": None, "error": None} for s in auto],
+            sources=[{"id": s.id, "name": s.name, "status": "pending", "count": 0, "new": 0, "reason": None, "error": None, "backlog": 0} for s in auto],
         )
     _thread = threading.Thread(target=_run, args=(db_path, auto, skills, query, families), daemon=True, name="svica-scan")
     _thread.start()
@@ -74,6 +74,7 @@ def _run(db_path, sources, skills, query, families) -> None:
                 row["status"] = "error" if info["error"] else "done"
                 row["count"], row["error"] = info["count"], info["error"]
                 row["new"], row["reason"] = info.get("new", 0), history.short_error(info["error"])
+                row["backlog"] = info.get("backlog", 0)
                 _state["done"] += 1
         if event == "start":
             began[src.id] = (_now(), time.monotonic())
