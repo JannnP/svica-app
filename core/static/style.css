@@ -441,10 +441,8 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 /* Job card: score | what + why | actions */
 .card.job { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--space-1) var(--space-4); align-items: start; padding-top: var(--space-4); padding-bottom: var(--space-3); }
 .card.good.job { --bc: var(--good); }
-.job-score { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 2px; color: var(--bc, var(--muted)); }
+.job-score { display: flex; flex-direction: column; align-items: center; padding-top: 2px; color: var(--bc, var(--muted)); }
 .job-score-num { font-size: 26px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.job-score-bar { width: 40px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.job-score-bar span { display: block; height: 100%; background: currentColor; }
 .job-score.none { color: var(--line-strong); }
 .job-main { min-width: 0; }
 .job-main .meta { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: var(--space-1); color: var(--text); font-size: var(--fs-small); }
@@ -461,6 +459,22 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
 .job-why[open] > summary::before { content: "▾"; }
 .job-why > summary:hover { color: var(--text); }
 .job-why[open] > summary { color: var(--text); }
+/* Same job in several places: names collapsed, one row per place on demand */
+.job-locs { margin-top: var(--space-2); font-size: var(--fs-small); }
+.job-locs > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--space-3); color: var(--text); width: fit-content; max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-pill); }
+.job-locs > summary:hover { border-color: var(--accent); }
+.job-locs-label { color: var(--muted); }
+.job-locs-names { font-weight: 600; }
+.job-locs > summary::-webkit-details-marker { display: none; }
+.job-locs > summary::before { content: "▸"; font-size: 11px; color: var(--muted); }
+.job-locs[open] > summary::before { content: "▾"; }
+.job-locs ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-control); max-height: 360px; overflow-y: auto; }
+.job-locs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
+.job-locs li:last-child { border-bottom: 0; }
+.job-locs li:target { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.job-locs-place { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; }
+.job-locs-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.job-locs-actions form { margin: 0; display: flex; }
 .job-notes { margin: var(--space-2) 0 0; padding-left: 18px; color: var(--muted); }
 .job-foot { margin-top: var(--space-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--fs-small); color: var(--muted); }
 .job-foot > span { font-size: var(--fs-caption); }
@@ -480,9 +494,7 @@ table.list th { font-size: var(--fs-caption); color: var(--muted); font-weight: 
   .job-main { display: contents; }
   .job-main > * { grid-column: 1 / -1; }
   .job-main > h3 { grid-column: 2; align-self: center; }
-  .job-score { gap: 4px; }
   .job-score-num { font-size: 22px; }
-  .job-score-bar { width: 32px; }
   .job-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; min-width: 0; margin-top: var(--space-2); }
   .job-actions { justify-content: flex-start; max-width: none; }
 }

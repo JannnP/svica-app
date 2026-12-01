@@ -141,3 +141,39 @@ def test_scan_without_js_redirects_back(client, monkeypatch):
     assert r.status_code == 302
     bg_scan.wait()
     bg_scan.reset()
+
+
+def _ad(i, title, company, place):
+    return {"items": [{"title": title, "company": company, "location": place,
+                       "url": f"https://jobs.mcdonalds.ch/job/{i}",
+                       "text": ("No prior experience required. English speaking. We train you. " * 2 +
+                                "Crew members work in a team in our restaurant, serve guests and keep things clean. " * 4)}]}
+
+
+def test_same_job_in_several_places_is_one_card(client):
+    for i, place in enumerate(["6010 Kriens", "8810 Horgen", "4051 Basel"]):
+        client.post("/jobs/import", json=_ad(i, "Crew Member (m/f/d)" if i else "Crew Member", "McDonald's", place))
+    client.post("/jobs/import", json=_ad(9, "Shift manager", "McDonald's", "6010 Kriens"))
+    html = client.get("/jobs/?tab=good").get_data(as_text=True)
+    assert html.count('class="card job') == 1  # three Crew Member ads = one job (the manager ad is another job)
+    assert "3 places" in html and "Basel, Horgen, Kriens" in html
+    assert "Not for me (all 3)" in html
+
+
+def test_not_for_me_on_group_hides_all_places(client):
+    import re
+
+    for i, place in enumerate(["Kriens", "Horgen"]):
+        client.post("/jobs/import", json=_ad(i, "Crew Member", "McDonald's", place))
+    html = client.get("/jobs/?tab=good").get_data(as_text=True)
+    ids = re.findall(r'name="ids" value="(\d+)"', html)
+    assert len(ids) == 2
+    client.post("/jobs/status", data={"ids": ids, "status": "not_for_me"})
+    assert "Crew Member" not in client.get("/jobs/?tab=good").get_data(as_text=True)
+
+
+def test_ads_without_company_are_not_merged(client):
+    for i, place in enumerate(["Kriens", "Horgen"]):
+        client.post("/jobs/import", json=_ad(i, "Crew Member", "", place))
+    html = client.get("/jobs/?tab=good").get_data(as_text=True)
+    assert html.count('class="card job') == 2
