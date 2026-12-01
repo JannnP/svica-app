@@ -12,6 +12,7 @@ from flask import Blueprint, abort, current_app, flash, jsonify, redirect, rende
 from core.db import get_db
 from core.settings import get_setting, set_setting
 from modules.jobs.matcher import PREVIEW_MARK, load_rules, skill_options
+from core import island
 from modules.jobs import bg_scan, facts, history, translate
 from modules.jobs.models import (Listing, clear_results, list_listings, set_status, source_runs)
 from modules.jobs.regions import CANTONS, LANG_NAMES, distance_km, language_region, town_by_name, towns
@@ -258,15 +259,17 @@ def scan():
     fetch = request.headers.get("X-Requested-With") == "fetch"
     if not sources:
         if fetch:
-            return jsonify({"started": False, "error": "Choose at least one site to scan.", **bg_scan.snapshot()}), 400
+            return jsonify({"started": False, "error": "Choose at least one site to scan.", **island.snapshot()}), 400
         flash("Choose at least one site to scan.", "error")
         return redirect(request.referrer or url_for("jobs.index"))
     query = SearchQuery(keywords=p["keywords"], cantons=sorted(p["cantons"]) if p["cantons"] else [],
                         occupations=jobroom_codes_for(p["families"]) if p["jobroom_occupations"] else [])
-    started = bg_scan.start(current_app.config["DB_PATH"], sources, p["skills"], query, p["families"])
+    busy = island.running_kind()   # one background task at a time (a scan or a career-page check)
+    started = busy is None and bg_scan.start(current_app.config["DB_PATH"], sources, p["skills"], query, p["families"])
     if fetch:
-        return jsonify({"started": started, **bg_scan.snapshot()}), 202 if started else 200
-    flash("Scan started. Progress is shown at the top." if started else "A scan is already running.", "info")
+        return jsonify({"started": started, **island.snapshot()}), 202 if started else 200
+    flash("Scan started. Progress is shown at the top." if started else
+          "A scan is already running." if busy == "scan" else "Wait until the career-page check is done.", "info")
     return redirect(request.referrer or url_for("jobs.index"))
 
 
@@ -296,6 +299,9 @@ def scan_menu() -> list[dict]:
     return [g for g in out.values() if g["sites"]]
 
 
+island.register("scan", bg_scan.snapshot, bg_scan.dismiss)
+
+
 @bp.get("/scan/status")
 def scan_status():
     resp = jsonify(bg_scan.snapshot())
@@ -312,8 +318,8 @@ def scan_dismiss():
 @bp.app_context_processor
 def inject_scan_island():
     """Every page gets the scan island: it starts from the current state, then app.js keeps it up to date."""
-    return {"scan_menu": scan_menu, "scan_island": {"status_url": url_for("jobs.scan_status"), "dismiss_url": url_for("jobs.scan_dismiss"),
-                            "jobs_url": url_for("jobs.index"), "runs_url": url_for("jobs.scan_runs"), "state": bg_scan.snapshot()}}
+    return {"scan_menu": scan_menu, "scan_island": {"status_url": url_for("island_status"), "dismiss_url": url_for("island_dismiss"),
+                            "jobs_url": url_for("jobs.index"), "runs_url": url_for("jobs.scan_runs"), "state": island.snapshot()}}
 
 
 @bp.get("/scans")

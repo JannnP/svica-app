@@ -2,8 +2,20 @@
 {% block title %}Hidden jobs · SVICA{% endblock %}
 {% from "_ui.html" import info %}
 {% block content %}
-<h1>Hidden jobs</h1>
-<p class="lead">Employers who often hire without posting on job boards. Apply to them directly.</p>
+{% set running = scan_island and scan_island.state.state == "running" %}
+<header class="jobs-head">
+  <div>
+    <h1>Hidden jobs</h1>
+    <p class="lead">Employers who often hire without posting on job boards. Apply to them directly.</p>
+  </div>
+  <div class="bar jobs-toolbar">
+    <form method="post" action="{{ url_for('hidden_jobs.check') }}" data-island data-island-kind="careers">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <button class="btn" type="submit"{% if not check_total %} data-never="1"{% endif %}{% if running or not check_total %} disabled{% endif %}>Check for changes</button>
+    </form>
+  </div>
+</header>
+<p class="check-help muted">Opens the career page of every employer in all groups, one after another, and compares it with the last check. The first check only saves a starting point, so changes show from the second check on. About {{ [(check_total * 3 / 60)|round(0, 'ceil')|int, 1]|max }} min, in the background. A <b class="plus-eg">+N</b> on a card counts the changes since you last pressed “Seen it”.</p>
 
 <div class="tabs-wrap"><nav class="tabs" aria-label="Hidden jobs lists">
   {% for key, label in tabs %}<a class="tab {% if tab == key %}active{% endif %}" href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
@@ -13,18 +25,11 @@
   {% set sm = summary %}
   <div class="watch-head">
     <p class="watch-status">
-      {% if sm.last %}
-        {% if sm.changed %}<span class="badge new">{{ sm.changed }} changed</span>{% endif %}
-        {% if sm.broken %}<span class="badge danger">{{ sm.broken }} did not open</span>{% endif %}
-        <span class="muted">{{ employers|length }} employers · last checked {{ sm.last }}</span>
-      {% else %}
-        <span class="muted">{{ employers|length }} employers · not checked yet</span>{{ info("Checking flags career pages that changed since the last check.") }}
-      {% endif %}
+      {% if sm.changed %}<span class="badge new">{{ sm.changed }} changed</span>{% endif %}
+      {% if sm.broken %}<span class="badge danger">{{ sm.broken }} did not open</span>{% endif %}
+      {% if sm.baseline %}<span class="badge status">{{ sm.baseline }} starting point saved</span>{% endif %}
+      <span class="muted">{{ employers|length }} employers · {% if sm.last %}last checked {{ sm.last }}{% else %}not checked yet{% endif %}</span>
     </p>
-    <form method="post" action="{{ url_for('hidden_jobs.check') }}">
-      <input type="hidden" name="tab" value="{{ tab }}">
-      <button class="btn" data-busy="Checking career pages…">Check career pages</button>
-    </form>
   </div>
 
   {% if hidden_count or include_french %}
@@ -43,8 +48,9 @@
   {% if employers %}
   <ul class="employers">
     {% for e in employers %}
-    {% set broken = e.checked_at and not e.ok %}
-    <li class="card employer{% if e.changed %} changed{% elif broken %} broken{% endif %}">
+    {% set broken = e.check.kind == 'broken' %}
+    <li class="card employer{% if e.changed %} changed{% elif broken %} broken{% endif %}" data-employer="{{ e.id }}">
+      <span class="emp-plus" {% if not e.changes %}hidden {% endif %}title="Changes since you last pressed Seen it">+{{ e.changes }}</span>
       <div class="emp-main">
         <h3>{{ e.name }}
           {% if e.changed %}<span class="badge new">changed</span>{% elif broken %}<span class="badge danger">did not open</span>{% endif %}
@@ -65,11 +71,7 @@
           {% elif e.social %}{% for label, url in e.social.items() %}{% if loop.first %}<a class="btn small light" href="{{ url }}" target="_blank" rel="noopener">{{ label }}{{ icon("external-link", "s") }}</a>{% endif %}{% endfor %}
           {% else %}<span class="muted small-text">No career page, add a social link below</span>{% endif %}
         </div>
-        <p class="emp-check">
-          {%- if broken %}<span class="warn" title="{{ e.error }}">{{ e.error or 'Page did not open' }}, open it by hand</span>
-          {% elif e.checked_at and not e.changed and e.checked_at[:10] != sm.last %}No change, checked {{ e.checked_at[:10] }}
-          {% elif not e.checked_at and sm.last and e.careers_url %}Not checked yet{% endif -%}
-        </p>
+        {% if e.check.kind != 'none' %}<p class="emp-check is-{{ e.check.kind }}">{{ e.check.text }}</p>{% endif %}
         <details class="social">
           <summary>Social pages{% if e.social %} · {{ e.social|length }}{% endif %}{% if e.social_checked_on %} · checked {{ e.social_checked_on }}{% endif %}</summary>
           <div class="social-body">

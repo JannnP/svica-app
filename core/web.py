@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import os
 
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template
 
+from core import island
 from core.db import DEFAULT_DB, close_db, connect, get_db, init_core
 from core.icons import icon
 from core.registry import discover_modules
@@ -37,6 +38,17 @@ def create_app(db_path: str | None = None) -> Flask:
     @app.context_processor
     def inject_menu():
         return {"menu_modules": modules}
+
+    @app.get("/island/status")
+    def island_status():
+        resp = jsonify(island.snapshot())
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.post("/island/dismiss")
+    def island_dismiss():
+        island.dismiss()
+        return jsonify(island.snapshot())
 
     @app.route("/")
     def home():

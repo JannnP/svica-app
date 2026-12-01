@@ -1,6 +1,6 @@
 // Small helpers: disable a button while its form submits.
 document.addEventListener("submit", (e) => {
-  if (e.target.matches("[data-scan]")) return;  // scan forms are handled by the island below
+  if (e.target.matches("[data-scan], [data-island]")) return;  // these forms are handled by the island below
   const btn = e.target.querySelector("button[data-busy]");
   if (btn) { btn.dataset.idle = btn.textContent; btn.disabled = true; btn.classList.add("is-busy"); btn.textContent = btn.dataset.busy; }
 });
@@ -18,7 +18,8 @@ addEventListener("pageshow", (e) => {
   const title = $(".island-title"), sub = $(".island-sub"), bar = $(".island-bar span"), close = $(".island-close");
   const toggle = $(".island-toggle"), drop = $(".island-drop"), list = $(".island-sites");
   const icons = Object.fromEntries([...$("#island-icons").content.querySelectorAll("[data-icon]")].map((n) => [n.dataset.icon, n]));
-  const scanButtons = () => document.querySelectorAll("form[data-scan] button");
+  const taskForms = "form[data-scan], form[data-island]";
+  const WORD = { scan: "Scanning…", careers: "Checking…" };
   let timer = null;
   const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
@@ -29,7 +30,7 @@ addEventListener("pageshow", (e) => {
       let li = rows.get(src.id);
       if (!li) { li = document.createElement("li"); rows.set(src.id, li); }
       if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
-      const key = [src.status, src.new, src.count, src.reason, src.backlog].join("|");
+      const key = [src.status, src.new, src.count, src.reason, src.backlog, src.note].join("|");
       if (li.dataset.key === key) return;
       li.dataset.key = key; li.dataset.status = src.status;
       const state = document.createElement("span"); state.className = "isl-state";
@@ -42,6 +43,7 @@ addEventListener("pageshow", (e) => {
       const note = document.createElement("span"); note.className = "isl-note";
       const label = { pending: "waiting", running: "checking…" }[src.status];
       if (label) note.textContent = label;
+      else if (src.note != null) { note.textContent = src.note; if (src.flag === "changed") note.style.fontWeight = "700"; }   // career check: the text comes ready
       else if (src.status === "error") note.textContent = src.reason || "failed";
       else if (src.new > 0) note.innerHTML = "<b>" + src.new + " new</b> · " + plural(src.count, "ad");
       else note.textContent = "nothing new · " + plural(src.count, "ad");
@@ -82,18 +84,24 @@ addEventListener("pageshow", (e) => {
     if (el.hidden) { pinned = hovered = focused = false; }
     renderSites(st.sources || []);
     syncOpen();
-    scanButtons().forEach((b) => {
-      if (!b.matches("[type=submit]")) return;
-      if (!b.dataset.label) b.dataset.label = b.textContent;
-      b.textContent = running ? "Scanning…" : b.dataset.label;
+    const kind = st.kind || "scan";
+    document.querySelectorAll(taskForms).forEach((f) => {
+      const mine = (f.dataset.islandKind || "scan") === kind;
+      f.querySelectorAll("[type=submit]").forEach((b) => {
+        if (!b.dataset.label) b.dataset.label = b.textContent;
+        b.textContent = running && mine ? WORD[kind] : b.dataset.label;
+        if (f.matches("[data-island]")) b.disabled = running || b.dataset.never === "1";
+      });
     });
     document.dispatchEvent(new CustomEvent("scan:state", { detail: { running } }));
     if (!running && !finished) return;
     const broken = st.broken || [];
+    el.classList.toggle("is-careers", (st.kind || "scan") === "careers");
     el.classList.toggle("is-running", running);
     el.classList.toggle("is-done", finished);
     el.classList.toggle("has-errors", finished && (broken.length > 0 || !!st.error));
     close.hidden = !finished;
+    if (kind === "careers") return renderCareers(st, running, finished);
     if (running) {
       title.textContent = "Scanning job sites";
       sub.textContent = (st.current ? st.current + " · " : "") + st.done + " of " + st.total + " sites";
@@ -117,6 +125,36 @@ addEventListener("pageshow", (e) => {
     }
   }
 
+  // Career-page check: same island, its own wording. A first check only saves a starting point; the text says so plainly.
+  function renderCareers(st, running, finished) {
+    (st.sources || []).forEach((src) => {     // "+N" on the employer cards as results come in
+      const badge = src.plus > 0 && document.querySelector('[data-employer="' + src.id + '"] .emp-plus');
+      if (badge) { badge.textContent = "+" + src.plus; badge.hidden = false; }
+    });
+    const n = (k) => (st[k] || []).length;
+    bar.style.width = running ? (st.total ? Math.round(100 * st.done / st.total) : 0) + "%" : "100%";
+    if (running) {
+      title.textContent = "Checking career pages";
+      sub.textContent = (st.current ? st.current + " · " : "") + st.done + " of " + st.total + " pages";
+      return;
+    }
+    el.classList.toggle("has-errors", !!st.error || n("broken") > 0);
+    const parts = [];
+    if (st.error) { title.textContent = "Check stopped"; parts.push(st.error); }
+    else if (n("baseline") > 0 && !n("changed") && !n("unchanged")) {   // nothing to compare against yet
+      title.textContent = "First check done";
+      parts.push("Starting point saved for " + plural(n("baseline"), "page") + ". Changes show from the next check.");
+    } else {
+      title.textContent = "Check finished";
+      parts.push(n("changed") ? n("changed") + " changed" : "Nothing changed");
+      if (n("unchanged")) parts.push(n("unchanged") + " no change");
+      if (n("baseline")) parts.push(n("baseline") + " first check");
+    }
+    sub.textContent = parts.join(" · "); sub.title = sub.textContent;
+    if (n("broken")) { const f = document.createElement("span"); f.className = "island-fail"; f.textContent = n("broken") + " did not open"; sub.append(" · ", f); }
+    if (st.page_url) { const a = document.createElement("a"); a.href = st.page_url; a.textContent = "Show"; sub.append(" · ", a); }
+  }
+
   async function poll() {
     clearTimeout(timer);
     try {
@@ -127,10 +165,11 @@ addEventListener("pageshow", (e) => {
   }
 
   document.addEventListener("submit", async (e) => {
-    const form = e.target.closest("form[data-scan]");
+    const form = e.target.closest(taskForms);
     if (!form) return;
     e.preventDefault();
     document.dispatchEvent(new CustomEvent("scan:state", { detail: { running: true } }));
+    form.querySelectorAll("[type=submit]").forEach((b) => { b.disabled = true; });
     try {
       const st = await (await fetch(form.action, { method: "POST", headers: { "X-Requested-With": "fetch" }, body: new FormData(form) })).json();
       render(st);

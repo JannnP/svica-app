@@ -116,3 +116,83 @@ def test_new_industry_tabs_render(client):
     for tab in ("resort", "logistics", "farm", "cleaning"):
         html = client.get(f"/hidden-jobs/?tab={tab}").get_data(as_text=True)
         assert "Resorts &amp; lifts" in html
+
+
+# ---- career check in the island ----
+
+class _Sess:
+    def __init__(self, pages):
+        self.pages, self.headers, self.calls = pages, {}, []
+
+    def get(self, url, timeout=0):
+        self.calls.append(url)
+        return self.pages.get(url) or FakeResp("<main>default</main>")
+
+
+def test_first_check_is_baseline_then_no_change_then_changed_sticky(conn):
+    store.init_db(conn)
+    emps = [e for e in store.list_employers(conn, "watch", True) if e["careers_url"]][:1]
+    url = emps[0]["careers_url"]
+    r1 = check_careers(conn, emps, session=_Sess({url: FakeResp("<main>A</main>")}), pause=0)
+    assert r1["baseline"] == [emps[0]["name"]] and r1["changed"] == []
+    assert store.list_employers(conn, "watch", True)[0]["check"]["kind"] in ("baseline", "changed", "same")
+    st = {e["id"]: e["check"] for e in store.list_employers(conn, None, True)}[emps[0]["id"]]
+    assert st["kind"] == "baseline" and "tarting point" in st["text"]
+    r2 = check_careers(conn, emps, session=_Sess({url: FakeResp("<main>A</main>")}), pause=0)
+    assert r2["unchanged"] == [emps[0]["name"]]
+    st = {e["id"]: e["check"] for e in store.list_employers(conn, None, True)}[emps[0]["id"]]
+    assert st["kind"] == "same" and st["text"].startswith("No change since")
+    check_careers(conn, emps, session=_Sess({url: FakeResp("<main>B</main>")}), pause=0)
+    check_careers(conn, emps, session=_Sess({url: FakeResp("<main>B</main>")}), pause=0)   # still flagged until "Seen it"
+    e = {x["id"]: x for x in store.list_employers(conn, None, True)}[emps[0]["id"]]
+    assert e["check"]["kind"] == "changed" and e["changes"] == 1
+    check_careers(conn, emps, session=_Sess({url: FakeResp("<main>C</main>")}), pause=0)
+    assert {x["id"]: x for x in store.list_employers(conn, None, True)}[emps[0]["id"]]["changes"] == 2
+    store.clear_changed(conn, emps[0]["id"])
+    assert {x["id"]: x for x in store.list_employers(conn, None, True)}[emps[0]["id"]]["changes"] == 0
+
+
+def test_manual_only_sites_are_never_fetched(conn):
+    store.init_db(conn)
+    emps = [{"id": "x", "name": "X", "careers_url": "https://www.valjob.ch/jobs"}]
+    s = _Sess({})
+    assert check_careers(conn, emps, session=s, pause=0)["checked"] == 0 and s.calls == []
+
+
+def test_pause_between_real_requests_only(conn, monkeypatch):
+    import modules.hidden_jobs.checker as checker
+    store.init_db(conn)
+    emps = [{"id": f"e{i}", "name": f"E{i}", "careers_url": f"https://a{i}.example/jobs"} for i in range(3)]
+    for e in emps:
+        conn.execute("INSERT INTO hj_employers (id,name,industry,careers_url,added_on) VALUES (?,?,?,?,?)", (e["id"], e["name"], "watch", e["careers_url"], "2026-12-01"))
+    sleeps = []
+    monkeypatch.setattr(checker.time, "sleep", lambda s: sleeps.append(s))
+    check_careers(conn, emps, session=_Sess({}), pause=2.5)
+    assert sleeps == [2.5, 2.5]   # between 3 requests, not after the last
+
+
+def test_background_check_and_island_state(app, monkeypatch):
+    import modules.hidden_jobs.checker as checker
+    from modules.hidden_jobs import bg_check
+
+    class Sess(_Sess):
+        def __init__(self):
+            super().__init__({})
+            self.headers = {}
+    monkeypatch.setattr(checker.requests, "Session", Sess)
+    monkeypatch.setattr(checker.time, "sleep", lambda s: None)
+    bg_check.reset()
+    c = app.test_client()
+    r = c.post("/hidden-jobs/check", headers={"X-Requested-With": "fetch"}, data={"tab": "hotel"})
+    assert r.status_code == 202 and r.get_json()["kind"] == "careers"
+    bg_check.wait()
+    st = c.get("/island/status").get_json()
+    assert st["kind"] == "careers" and st["state"] == "finished"
+    assert st["checked"] > 5 and len(st["baseline"]) == st["checked"]      # all groups, first run = baseline
+    assert st["page_url"].endswith("tab=hotel") and all(s["note"] for s in st["sources"])
+    page = c.get("/jobs/").get_data(as_text=True)                          # the island is on every page
+    assert 'id="scan-island"' in page and "careers" in page
+    # while a task is unfinished/finished a scan can still start; a second check while running is refused
+    c.post("/island/dismiss")
+    assert c.get("/island/status").get_json()["state"] == "idle"
+    bg_check.reset()

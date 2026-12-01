@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 
+from core import island
 from core.db import get_db
 from core.settings import get_setting, set_setting
-from modules.hidden_jobs import store
-from modules.hidden_jobs.checker import check_careers
+from modules.hidden_jobs import bg_check, store
+from modules.hidden_jobs.checker import checkable
 
 bp = Blueprint("hidden_jobs", __name__, template_folder="templates")
 ACCENT = "#d97706"
@@ -50,11 +51,13 @@ def season_view(today: date) -> list[dict]:
 
 def watch_summary(employers: list[dict]) -> dict:
     checked = [e["checked_at"] for e in employers if e["checked_at"]]
+    kinds = [e["check"]["kind"] for e in employers]
     return {
-        "changed": sum(1 for e in employers if e["changed"]),
-        "broken": sum(1 for e in employers if e["checked_at"] and not e["ok"]),
+        "changed": kinds.count("changed"),
+        "broken": kinds.count("broken"),
+        "baseline": kinds.count("baseline"),
         "last": max(checked)[:10] if checked else None,
-
+        "checkable": len(checkable(employers)),
     }
 
 
@@ -88,7 +91,7 @@ def include_other() -> bool:
 def index():
     conn = get_db()
     tab = request.args.get("tab", "watch")
-    ctx = dict(active=M, accent=ACCENT, tab=tab, tabs=TABS, industries=INDUSTRIES, include_french=include_other())
+    ctx = dict(check_total=len(checkable(store.list_employers(conn, None, True))), active=M, accent=ACCENT, tab=tab, tabs=TABS, industries=INDUSTRIES, include_french=include_other())
     if tab in INDUSTRY_IDS:
         ctx["employers"] = store.list_employers(conn, tab, include_other())
         hidden_count = len(store.list_employers(conn, tab, True)) - len(ctx["employers"])
@@ -113,19 +116,22 @@ def settings():
     return redirect(request.referrer or url_for("hidden_jobs.index"))
 
 
+island.register("careers", bg_check.snapshot, bg_check.dismiss)
+
+
 @bp.post("/check")
 def check():
-    conn = get_db()
-    tab = request.form.get("tab") or None
-    employers = store.list_employers(conn, tab if tab in INDUSTRY_IDS else None, include_other())
-    res = check_careers(conn, employers)
-    msg = f"Checked {res['checked']} career pages."
-    if res["changed"]:
-        msg += f" Changed since last time: {', '.join(res['changed'])}."
-    if res["broken"]:
-        msg += f" Could not open: {', '.join(res['broken'])}."
-    flash(msg, "error" if res["broken"] else "info")
-    return redirect(url_for("hidden_jobs.index", tab=tab or "watch"))
+    """Start the career-page check in the background. The island shows progress on every page."""
+    tab = request.form.get("tab")
+    employers = store.list_employers(get_db(), None, True)   # every employer, all groups, in one run
+    page_url = url_for("hidden_jobs.index", tab=tab if tab in INDUSTRY_IDS else "watch")
+    busy = island.running_kind()
+    started = busy is None and bg_check.start(current_app.config["DB_PATH"], employers, page_url)
+    if request.headers.get("X-Requested-With") == "fetch":
+        return jsonify({"started": started, **island.snapshot()}), 202 if started else 200
+    flash("Check started. Progress is shown at the top." if started else
+          "A career-page check is already running." if busy == "careers" else "Wait until the scan is done.", "info")
+    return redirect(page_url)
 
 
 @bp.post("/employers/add")

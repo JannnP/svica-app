@@ -45,7 +45,7 @@
   </nav>
   <main>
 {% if scan_island %}
-<div class="island" id="scan-island" role="group" aria-label="Job scan" hidden
+<div class="island" id="scan-island" role="group" aria-label="Background task" hidden
      data-status-url="{{ scan_island.status_url }}" data-dismiss-url="{{ scan_island.dismiss_url }}"
      data-jobs-url="{{ scan_island.jobs_url }}" data-runs-url="{{ scan_island.runs_url }}" data-state='{{ scan_island.state|tojson }}'>
   <div class="island-head">
@@ -57,7 +57,7 @@
     <button type="button" class="island-toggle" aria-expanded="false" aria-controls="island-sites" aria-label="Show sites">
       {{ icon("chevron-down", "s") }}
     </button>
-    <button type="button" class="island-close" aria-label="Dismiss scan result" hidden>
+    <button type="button" class="island-close" aria-label="Dismiss result" hidden>
       {{ icon("x", "s") }}
     </button>
     <div class="island-bar" aria-hidden="true"><span></span></div>

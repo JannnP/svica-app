@@ -685,7 +685,7 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
 .region-note { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; margin: 0 0 var(--space-3); font-size: var(--fs-small); }
 .region-note .btn.ghost { margin-left: calc(-1 * var(--space-1)); }
 .employers { list-style: none; margin: 0; padding: 0; }
-.employer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: var(--space-2) var(--space-5); }
+.employer { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: var(--space-2) var(--space-5); }
 .employer.changed { --bc: var(--accent); } .employer.broken { --bc: var(--danger); }
 .employer.changed, .employer.broken { border-color: color-mix(in srgb, var(--bc) 55%, var(--line)); background: color-mix(in srgb, var(--bc) 4%, var(--panel)); }
 .employer .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
@@ -695,6 +695,13 @@ kbd { font: inherit; font-size: var(--fs-small); padding: 1px 6px; border: 1px s
 .emp-actions form { margin: 0; }
 .emp-check { margin: 0; font-size: var(--fs-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
 .emp-check:empty { display: none; }
+.emp-check::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: var(--space-2); vertical-align: 1px; opacity: .55; }
+.emp-check.is-changed { color: var(--accent); font-weight: 600; } .emp-check.is-changed::before { opacity: 1; }
+.emp-check.is-broken { color: var(--danger); } .emp-check.is-broken::before { opacity: 1; }
+.emp-check.is-baseline { color: var(--info); } .emp-check.is-baseline::before { opacity: 1; }
+.emp-check.is-same::before { background: var(--good); opacity: 1; }
+.emp-check.is-never::before, .emp-check.is-manual::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.check-help { margin: 0 0 var(--space-3); font-size: var(--fs-small); max-width: 70ch; }
 .small-text { font-size: var(--fs-small); }
 .social { font-size: var(--fs-caption); color: var(--muted); }
 .social summary { cursor: pointer; min-height: 24px; list-style-position: inside; }
@@ -995,3 +1002,12 @@ a.chip:hover { color: var(--text); }
 @media (max-width: 760px) { .apt-search-sum { display: none; } .apt-search-list { left: 0; } }
 .apt-search-new { display: flex; align-items: center; gap: var(--space-3); }
 .apt-search-new small { display: block; }
+
+/* Career-page check: the island is tinted amber (the Scan island is blue) so you can tell which task runs */
+.island.is-careers { --focus: var(--possible); background: color-mix(in srgb, var(--possible) 9%, var(--panel)); border-color: color-mix(in srgb, var(--possible) 40%, var(--line-strong)); }
+.island.is-careers .island-bar { background: color-mix(in srgb, var(--possible) 18%, var(--panel-2)); }
+.island.is-careers .island-fail { color: var(--danger); }
+.emp-plus, .plus-eg { font-variant-numeric: tabular-nums; }
+.emp-plus { position: absolute; top: -9px; right: 12px; min-width: 26px; padding: 1px 8px; border-radius: 999px; text-align: center; font-size: var(--fs-caption); font-weight: 700; line-height: 1.5; background: var(--possible); color: #fff; box-shadow: 0 0 0 2px var(--bg); }
+.emp-plus[hidden] { display: none; }
+.plus-eg { color: var(--possible); }
