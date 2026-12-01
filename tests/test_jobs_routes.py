@@ -216,3 +216,28 @@ def test_ads_without_company_are_not_merged(client):
         client.post("/jobs/import", json=_ad(i, "Crew Member", "", place))
     html = client.get("/jobs/?tab=good").get_data(as_text=True)
     assert html.count('class="card job') == 2
+
+
+def test_view_and_housing_filters_keep_ads_that_do_not_say(client, app):
+    from core.db import connect
+    from modules.jobs.models import Listing, init_db
+    from modules.jobs.scan import store_listings
+
+    with app.app_context():
+        conn = connect(app.config["DB_PATH"])
+        init_db(conn)
+        base = "English speaking team. No experience needed. "
+        store_listings(conn, [
+            Listing("t", "s", "Kitchen helper", "H", "Zermatt", "VS", base + "Seasonal job. Staff accommodation provided.", "http://s"),
+            Listing("t", "p", "Kitchen helper", "H", "Bern", "BE", base + "Permanent position, 100%.", "http://p"),
+            Listing("t", "u", "Kitchen helper", "H", "Basel", "BS", base + "Join our team.", "http://u"),
+        ], set())
+        conn.close()
+    client.post("/jobs/filters", data={"all_switzerland": "1", "near_km": "0"})
+    seasonal = client.get("/jobs/?tab=good&view=seasonal").get_data(as_text=True)
+    assert "http://s" in seasonal and "http://u" in seasonal and "http://p" not in seasonal
+    longterm = client.get("/jobs/?tab=good&view=longterm").get_data(as_text=True)
+    assert "http://p" in longterm and "http://u" in longterm and "http://s" not in longterm
+    housing = client.get("/jobs/?tab=good&housing=1").get_data(as_text=True)
+    assert "http://s" in housing and "http://u" not in housing
+    assert "Housing offered" in housing

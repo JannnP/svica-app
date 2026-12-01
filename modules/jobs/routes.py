@@ -62,11 +62,39 @@ def _near_filter(rows, p):
     return out
 
 
+VIEWS = (("", "All jobs"), ("seasonal", "Seasonal"), ("longterm", "Long-term"))
+WORKLOADS = (("", "Any workload"), ("60", "60%+"), ("80", "80%+"), ("100", "Full time"))
+LIMITED = {"seasonal", "temporary", "on_call"}
+
+
+def _facets(rows, view: str, housing: bool, workload: str):
+    """Filters on the facts read from the ad. An ad that does not say is kept: not knowing is not a reason to hide it."""
+    min_wl = int(workload) if workload.isdigit() else 0
+    out = []
+    for r in rows:
+        f = r.get("facts") or {}
+        tags = set((f.get("contract") or {}).get("all") or [])
+        if view == "seasonal" and tags and not tags & LIMITED:
+            continue
+        if view == "longterm" and tags & LIMITED and "permanent" not in tags:
+            continue
+        if housing and (f.get("housing") or {}).get("value") not in ("offered", "paid", "possible"):
+            continue
+        wl = f.get("workload")
+        if min_wl and wl and wl["max"] < min_wl:
+            continue
+        out.append(r)
+    return out
+
+
 @bp.route("/")
 def index():
     conn = get_db()
     p = prefs()
     tab = request.args.get("tab", "good")
+    view = request.args.get("view", "") if request.args.get("view") in ("seasonal", "longterm") else ""
+    housing = request.args.get("housing") == "1"
+    workload = request.args.get("wl", "") if request.args.get("wl") in ("60", "80", "100") else "" 
     cantons = set(p["cantons"]) if p["cantons"] is not None else None
     if tab in ("saved", "applied"):
         rows = list_listings(conn, None, cantons, status=tab)
@@ -74,14 +102,15 @@ def index():
         rows = []
     else:
         rows = list_listings(conn, {tab}, cantons)
-    rows = _near_filter(rows, p)
+    rows = _facets(_near_filter(rows, p), view, housing, workload)
     _add_translations(conn, rows)
     _card_view(rows)
     rows = group_rows(rows)
     # Tab counts count jobs, not ads: the same job in 15 places is one.
-    counts = {b: len(group_rows(list_listings(conn, {b}, cantons))) for b in ("good", "possible", "hidden")}
-    counts["saved"] = len(group_rows(list_listings(conn, None, cantons, status="saved")))
-    counts["applied"] = len(group_rows(list_listings(conn, None, cantons, status="applied")))
+    narrow = lambda rs: group_rows(_facets(rs, view, housing, workload))
+    counts = {b: len(narrow(list_listings(conn, {b}, cantons))) for b in ("good", "possible", "hidden")}
+    counts["saved"] = len(narrow(list_listings(conn, None, cantons, status="saved")))
+    counts["applied"] = len(narrow(list_listings(conn, None, cantons, status="applied")))
     auto = [s for s in all_sources() if s.mode == "auto"]
     runs = source_runs(conn)
     done = [runs[s.id] for s in auto if s.id in runs]
@@ -92,7 +121,8 @@ def index():
         "sources": [(s, runs.get(s.id)) for s in auto],
     }
     return render_template("jobs/index.html", active=M, accent=ACCENT, rows=rows, tab=tab, tabs=TABS,
-                           counts=counts, p=p, scan=scan, cantons=CANTONS)
+                           counts=counts, p=p, scan=scan, cantons=CANTONS, view=view, housing=housing, workload=workload,
+                           views=VIEWS, workloads=WORKLOADS)
 
 
 # Order of the evidence tags on a card: what speaks against the ad first, then language fit, then the rest.
