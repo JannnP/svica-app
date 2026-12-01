@@ -27,21 +27,28 @@ qualifications or work experience. Change the word lists in `modules/jobs/rules/
 Every ad is split into lines and sections ("Your profile", "Ihr Profil", "Votre profil" ... and "We offer", "Wir bieten" ...).
 The requirement lines it found are shown on the ad: green = fine for you, red = a problem, yellow = unsure.
 
-- **Hidden**: any one hard requirement: a degree, apprenticeship or diploma (EFZ, CFC, AFP, Bachelor...), required
-  experience (any "experience in...", any number of years, Job-Room's own experience field), specialist tools or knowledge
-  (SAP, Power BI, "advanced/fundierte Kenntnisse"), German above A2 or "good/fluent German", any French, or a skilled job
-  title (manager, specialist, Fachmann, chef de...). It does not matter what the rest of the ad says; only "... is an
-  advantage / von Vorteil / un atout" in the same line makes a requirement OK. Kept, never deleted; switch on
-  "Show Hidden" in Filters.
+- **Hidden**: a hard requirement: a degree, apprenticeship or diploma (EFZ, CFC, AFP, Bachelor...), experience written as
+  years or as a must ("mind. 2 Jahre", "Erfahrung erforderlich", "wir suchen erfahrene ..."), specialist tools or knowledge
+  (SAP, Power BI, "advanced/fundierte Kenntnisse"), German above B1, fluent/"sehr gut" German, French above A1, or a skilled
+  job title (manager, specialist, Fachmann, chef de...). Only "... is an advantage / von Vorteil / un atout" in the same
+  line makes a requirement OK. Kept, never deleted; switch on "Show Hidden" in Filters.
+- **Soft requirements** (since 2026-12-01) make an ad a **Long shot with the reason shown** instead of hiding it, but only
+  where the job allows it: a plain "Erfahrung" line, Job-Room's "more than 1 year" or "Deutsch B1 / gute Deutschkenntnisse"
+  in an entry-level job with little talking (cleaning, kitchen, warehouse, factory, farm), a plain "Französischkenntnisse"
+  in a German ad or area, an ad in French/Italian for such a job. Jobs with customers and skilled titles keep the hard rules.
+  Each costs 15 points (`soft_*` in `rules/likelihood.json`), and Job-Room's own occupation group (9xx = elementary work)
+  now counts as entry-level evidence. WhatsApp/Telegram alone is a -10 note, not a scam sign (fees, crypto, "no interview"
+  still are).
 - **Good match**: no hard requirement, plus proof it is an entry-level job (an entry-level title such as Küchenhilfe,
   room attendant, Kommissionierer, Erntehelfer, or "no experience needed" / "Quereinsteiger willkommen"), plus OK
-  languages (ad in English, "English is enough", or German stated at A1/A2 only).
+  languages (ad in English, "English is enough", or German stated at A1/A2 only), or an ad in German for a job with little
+  talking that says outright "no experience needed" (German level unknown, but nobody tests it for a dishwasher).
 - **Possible**: everything else, e.g. an ad in German that never says English is fine, or a list-page preview
   sent with the bookmark (open the ad and send it again for a full check). Possible is **ranked by your chance**
   (a score from 0 to 100, shown as a bar with the reasons under each ad) and split into colours:
   **Likely** (teal), **Maybe** (amber), **Long shot** (orange). Ads below 30 move to Hidden as "Very unlikely".
   The points (English ad +20, no experience needed +20, ad in German for a job with customers -25 ...) are in
-  `modules/jobs/rules/likelihood.json`. A Good match also needs a score of at least 65.
+  `modules/jobs/rules/likelihood.json`.
 
 Ads written in French (or Italian) that never say English is enough are Hidden ("Ad is in French: French almost certainly needed"); ads written in German without a stated German level stay Possible.
 
@@ -61,6 +68,16 @@ Ads with scam warning signs (WhatsApp contact, fees, too-good pay) get a red war
 Filters > **Job types** chooses which job families count as entry-level and which words Scan searches for.
 The word lists live in `modules/jobs/rules/*.json` (`titles.json`, `requirements.json`, `language.json`, `families.json`).
 Edit them, then press **Re-check all ads**.
+
+**Facts about the job** (since 2026-12-01, `modules/jobs/facts.py`): every ad is also read for housing (offered / paid /
+possible / none, from "Personalunterkunft", "logement", "staff accommodation"...), contract (seasonal, temporary, permanent,
+hourly/on call), workload, start date, pay when stated, "must live in Switzerland" and permit wording. They show as chips
+on the card and never change the chance score. Job-Room's own fields (workload, start, short/permanent, end date) are kept
+and win over wording. For EU/EFTA citizens a permit mention is only a note.
+
+**Closed ads**: every scan asks each site what is online now. Ads a sitemap or list page no longer shows twice in a row, or
+whose own end date has passed, are marked Closed and leave the lists (unless Saved or Applied). A list far shorter than
+what is stored is ignored, so a broken site cannot close everything.
 
 ## Job sites
 
