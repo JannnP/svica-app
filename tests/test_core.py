@@ -8,7 +8,7 @@ def test_home_lists_modules(client):
     html = r.get_data(as_text=True)
     for m in discover_modules():
         assert m.name in html
-    assert "soon" in html  # apartments placeholder
+    assert 'href="/apartments"' in html  # Apartments is built: a link, not a greyed "soon" label
 
 
 def test_settings_roundtrip(conn):

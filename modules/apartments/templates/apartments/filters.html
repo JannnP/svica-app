@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Filters · Apartments · SVICA{% endblock %}
+{% from "_ui.html" import info, back_link %}
+{% block content %}
+{{ back_link(url_for('apartments.index'), 'Apartments') }}
+<h1>Filters</h1>
+<p class="lead">What you look for. Changes apply to every flat at once, nothing is re-fetched.</p>
+
+<form method="post" class="filters apt-form">
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">1</span>How long</legend>
+    <div class="chips" role="radiogroup" aria-label="How long">
+      <label class="chip"><input type="radio" name="profile" value="season" {% if p.profile == 'season' %}checked{% endif %}>Short stay: a season, furnished or a room</label>
+      <label class="chip"><input type="radio" name="profile" value="long" {% if p.profile == 'long' %}checked{% endif %}>Long term: a year or more</label>
+    </div>
+    <label class="field apt-start"><span>Job starts {{ info("A flat that is free around this date scores higher.") }}</span>
+      <input type="date" name="start" value="{{ p.start }}"></label>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">2</span>Where you work</legend>
+    <label class="field field-wide"><span>One per line: <b>Name, Town</b> {{ info("Distance is measured to these towns. A job you save in Jobs is added by itself. Example: Luka, Zermatt") }}</span>
+      <textarea name="targets_raw" rows="4" placeholder="Luka, Zermatt&#10;Ana, Davos">{{ p.targets_raw }}</textarea></label>
+    <p class="muted">SVICA knows about 120 towns. Flats more than 40 km from the chosen place are hidden.</p>
+  </fieldset>
+
+  <fieldset class="fsec">
+    <legend class="fsec-head"><span class="fsec-step">3</span>Money</legend>
+    <div class="apt-form-grid">
+      <label class="field"><span>Most rent per person (CHF)</span><input type="number" name="max_rent" min="0" value="{{ p.max_rent or '' }}" placeholder="No limit"></label>
+      <label class="field"><span>Income per person (CHF/month, before tax)</span><input type="number" name="income" min="0" value="{{ p.income or '' }}" placeholder="Optional"></label>
+      <label class="field"><span>People sharing a whole flat</span><input type="number" name="people" min="1" max="10" value="{{ p.people }}"></label>
+    </div>
+    <p class="muted">Rent over about a third of income lowers the score. Swiss landlords often ask this.</p>
+  </fieldset>
+
+  <details class="fsec advanced">
+    <summary>Advanced</summary>
+    <label class="check"><input type="checkbox" name="show_hidden" value="1" {% if p.show_hidden %}checked{% endif %}>
+      <span>Show the Hidden tab <span class="muted">(far away, over your limit, Swiss-only, parking or for sale)</span></span></label>
+  </details>
+
+  <div class="savebar">
+    <button class="btn" data-busy="Saving…">Save</button>
+    <a class="btn light" href="{{ url_for('apartments.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

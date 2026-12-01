@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Find flats · Apartments · SVICA{% endblock %}
+{% from "_ui.html" import info, back_link %}
+{% block content %}
+{{ back_link(url_for('apartments.index'), 'Apartments') }}
+<h1>Find flats</h1>
+<p class="lead">SVICA does not read housing sites by itself. Open a site, find a flat, then click <b>Send flat to SVICA</b> in your bookmarks bar to score it.</p>
+
+<details class="panel setup" id="setup" open>
+  <summary>
+    <span class="setup-todo">Set up the Send flat to SVICA button <span class="badge status">One time</span></span>
+    <span class="setup-done">{{ icon("check", "s") }} Send flat to SVICA button is set up <span class="muted">· show steps</span></span>
+  </summary>
+  <ol class="steps">
+    <li>Show the bookmarks bar: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> in Chrome and Edge.</li>
+    <li>Drag this button onto the bar:
+      <a class="btn" id="bookmarklet" href="{{ bookmarklet }}">Send flat to SVICA</a>
+      <span class="drag-hint" id="drag-hint" role="status" hidden>Drag it to the bar, don't click it.</span></li>
+    <li>On a flat's page, click it. A new tab shows the score.
+      {% call info() %}It sends the page you are looking at, one flat at a time. SVICA must be running (start.bat). If a site blocks it, copy the ad text into <a href="{{ url_for('apartments.add') }}">Add flat</a>.{% endcall %}</li>
+  </ol>
+  <div class="setup-foot"><button type="button" class="btn light small" id="setup-ok">Done, hide this</button></div>
+</details>
+
+{% for g in ['main', 'rooms', 'short'] if g in groups %}
+<h2 class="group-head">{{ titles[g] }}</h2>
+<ul class="panel site-list">
+  {% for s in groups[g] %}
+  <li class="site-row">
+    <div class="site-info"><h3>{{ s.name }}</h3><p class="meta">{{ s.why }}</p></div>
+    <a class="btn small light site-open" href="{{ s.href }}" target="_blank" rel="noopener"><span>Open{% if place and '{loc}' in s.url %} {{ place }}{% endif %}</span>{{ icon("external-link", "s") }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}
+
+<section class="panel apt-scam">
+  <h2>Before you pay or send anything</h2>
+  <ul>
+    <li>See the place or video-call the owner first. Never pay for a viewing, a key or to "reserve" a flat.</li>
+    <li>A rent far below normal for the town is a warning, not a bargain.</li>
+    <li>The deposit may not be more than three months' rent, paid into a bank account in your name.</li>
+    <li>Do not pay by Western Union, gift card or crypto. Do not send your passport to someone you have not met.</li>
+    <li>Scammers copy real ads and change the contact. Phone the number in the ad.</li>
+  </ul>
+  <p class="muted">From the Swiss National Cyber Security Centre and EPFL housing.</p>
+</section>
+
+<script>
+(() => {
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem("svica.flats." + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem("svica.flats." + k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const setup = document.getElementById("setup");
+  const markDone = (done) => { setup.classList.toggle("is-done", done); if (done) setup.open = false; };
+  markDone(!!store.get("setupDone"));
+  document.getElementById("setup-ok").addEventListener("click", () => { store.set("setupDone", true); markDone(true); });
+  document.getElementById("bookmarklet").addEventListener("click", (e) => { e.preventDefault(); document.getElementById("drag-hint").hidden = false; });
+})();
+</script>
+{% endblock %}

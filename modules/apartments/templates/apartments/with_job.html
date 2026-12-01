@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Jobs with a room · Apartments · SVICA{% endblock %}
+{% from "_ui.html" import info, back_link %}
+{% block content %}
+{{ back_link(url_for('apartments.index'), 'Apartments') }}
+<h1>Jobs with a room</h1>
+<p class="lead">Jobs you already have in SVICA whose ad mentions staff housing. The surest way to get an address.
+  {{ info("Ask for the room in writing, with the monthly price. In hotels and restaurants a collective agreement says that rent and meals may be deducted only if agreed in writing, and shared rooms cost less.") }}</p>
+
+{% if not rows %}
+  <div class="empty">
+    <div class="empty-icon">{{ icon("briefcase-business", "l") }}</div>
+    <p>No job in SVICA mentions a room yet. Scan for jobs, or send ads from jobs.ch, and check back.</p>
+    <a class="btn light" href="{{ url_for('jobs.index') }}">Go to Jobs</a>
+  </div>
+{% endif %}
+
+{% for r in rows %}
+<article class="card job apt tier-{{ r.tier or 'maybe' }}" id="job-{{ r.id }}">
+  <div class="job-score"><span class="job-score-num">{{ r.likelihood or '–' }}</span></div>
+  <div class="job-main">
+    <h3><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a></h3>
+    <div class="meta"><span>{{ r.location or 'Place unknown' }}{% if r.canton %} ({{ r.canton }}){% endif %}</span><span>{{ r.company or 'Company not given' }}</span></div>
+    <div class="phrases"><span class="phrase ok">…{{ r.snippet }}…</span></div>
+  </div>
+  <div class="job-actions"><a class="btn small light" href="{{ r.url }}" target="_blank" rel="noopener">Open ad{{ icon("external-link", "s") }}</a>
+    <a class="btn small ghost" href="{{ url_for('jobs.index', tab='saved') }}">In Jobs</a></div>
+</article>
+{% endfor %}
+{% endblock %}
