@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Other sites · Jobs · SVICA{% endblock %}
+{% from "_ui.html" import info, back_link %}
 {% macro site_row(item, seasonal=False) %}
   {% set s = item.site %}
   <li class="site-row" data-site="{{ s.id }}">
@@ -10,7 +11,6 @@
       <p class="meta">{{ s.why }}</p>
       <p class="site-when">
         {% if seasonal and not item.hiring_now %}<span>Hires {{ s.hiring_text }}</span>{% endif %}
-        {% if not s.has_search %}<span>No search link: browse the site</span>{% endif %}
         <span class="js-opened" hidden></span>
       </p>
     </div>
@@ -26,9 +26,10 @@
   </li>
 {% endmacro %}
 {% block content %}
+{{ back_link(url_for('jobs.index'), 'Jobs') }}
 <h1>Other sites</h1>
-<p class="lead">jobs.ch, Adecco and the sites below block apps like SVICA. Open a search here, then click
-  <b>Send to SVICA</b> in your bookmarks bar: the ads are scored and added to your Jobs list.</p>
+<p class="lead">These sites block apps like SVICA. Open a search here, then click
+  <b>Send to SVICA</b> in your bookmarks bar to score the ads and add them to Jobs.</p>
 
 <details class="panel setup" id="setup" open>
   <summary>
@@ -40,12 +41,11 @@
     <li>Drag this button onto the bar:
       <a class="btn" id="bookmarklet" href="{{ bookmarklet }}">Send to SVICA</a>
       <span class="drag-hint" id="drag-hint" role="status" hidden>Drag it to the bar, don't click it.</span></li>
-    <li>On a results page or an ad, click it. A new tab shows the scores. A results page gets a quick check;
-      open an ad and click again for the full one.</li>
+    <li>On a results page or an ad, click it. A new tab shows the scores.
+      {% call info() %}A results page gets a quick check. Open an ad and click again for the full one. SVICA must be running (start.bat) when you click.{% endcall %}</li>
   </ol>
   <div class="setup-foot">
-    <span class="muted">SVICA must be running (start.bat) when you click it.</span>
-    <button type="button" class="btn ghost small" id="setup-ok">Done, hide this</button>
+    <button type="button" class="btn light small" id="setup-ok">Done, hide this</button>
   </div>
 </details>
 
